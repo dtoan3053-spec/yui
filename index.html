@@ -2182,11 +2182,24 @@
     });
   </script>
 </body>
-  <!-- === 3M Focus Real-time Chat (Firebase) === -->
+<!-- === 3M Focus Real-time Chat (Firebase) === -->
 <button id="chat-fab" onclick="toggleChatBox()" aria-label="Mở chat"
   style="position:fixed;right:16px;bottom:84px;z-index:9998;width:54px;height:54px;border-radius:50%;background:#0F766E;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,0.28);font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
   💬
+  <span id="chat-badge"
+    style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);">
+    0
+  </span>
 </button>
+
+<div id="chat-toast" onclick="openChatFromToast()"
+  style="display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10000;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.3);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
+  <div style="width:36px;height:36px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💬</div>
+  <div style="min-width:0;flex:1;">
+    <div id="chat-toast-title" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tin nhắn mới</div>
+    <div id="chat-toast-body" style="font-size:12px;color:#D1D5DB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+  </div>
+</div>
 
 <div id="chat-modal"
   style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.45);align-items:flex-end;justify-content:center;">
@@ -2199,7 +2212,7 @@
       <button onclick="toggleChatBox()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;">Đóng</button>
     </div>
 
-       <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;align-items:center;">
+    <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;align-items:center;">
       <input id="chat-name" type="text" placeholder="Tên của bạn"
         style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
       <input id="chat-room" type="text" placeholder="Mã phòng"
@@ -2242,6 +2255,10 @@
   const db = getDatabase(app);
 
   const modal = document.getElementById("chat-modal");
+  const badge = document.getElementById("chat-badge");
+  const toast = document.getElementById("chat-toast");
+  const toastTitle = document.getElementById("chat-toast-title");
+  const toastBody = document.getElementById("chat-toast-body");
   const nameInput = document.getElementById("chat-name");
   const roomInput = document.getElementById("chat-room");
   const roomLabel = document.getElementById("chat-room-label");
@@ -2253,14 +2270,67 @@
   let currentRoom = localStorage.getItem("3m_chat_room") || "nhom4";
   let currentName = localStorage.getItem("3m_chat_name") || "";
   let activeRef = null;
+  let unreadCount = 0;
+  let toastTimer = null;
+  const pageOpenedAt = Date.now();
 
   nameInput.value = currentName;
   roomInput.value = currentRoom;
 
+  function isChatOpen() {
+    return modal.style.display === "flex";
+  }
+
+  function updateBadge() {
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+      badge.style.display = "block";
+    } else {
+      badge.style.display = "none";
+    }
+  }
+
+  function showNotification(data) {
+    const sender = data.name || "Ẩn danh";
+    const text = data.text || "";
+
+    // 1. Hiện banner thông báo nổi bên trong app
+    toastTitle.textContent = `${sender} (${currentRoom})`;
+    toastBody.textContent = text;
+    toast.style.display = "flex";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.style.display = "none"; }, 4000);
+
+    // 2. Hiện thông báo hệ thống nếu đã cấp quyền & tab đang ẩn/đóng chat
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      new Notification(`3M Focus • ${sender}`, {
+        body: text,
+        icon: "icon.jpg.JPEG"
+      });
+    }
+  }
+
+  function requestNotiPermission() {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+  }
+
+  window.openChatFromToast = () => {
+    toast.style.display = "none";
+    if (!isChatOpen()) window.toggleChatBox();
+  };
+
   window.toggleChatBox = () => {
-    const isHidden = modal.style.display === "none" || !modal.style.display;
-    modal.style.display = isHidden ? "flex" : "none";
-    if (isHidden && !activeRef) connectRoom(currentRoom);
+    const opening = !isChatOpen();
+    modal.style.display = opening ? "flex" : "none";
+    if (opening) {
+      unreadCount = 0;
+      updateBadge();
+      toast.style.display = "none";
+      requestNotiPermission();
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
   };
 
   function safeRoomKey(raw) {
@@ -2307,14 +2377,28 @@
 
     activeRef = query(ref(db, `rooms/${currentRoom}`), limitToLast(60));
     onChildAdded(activeRef, (snap) => {
-      renderMsg(snap.val());
+      const data = snap.val();
+      if (!data) return;
+      renderMsg(data);
+
+      const isNewMessage = data.time && data.time > pageOpenedAt;
+      const isFromOther = !currentName || data.name !== currentName;
+      if (isNewMessage && isFromOther && (!isChatOpen() || document.hidden)) {
+        unreadCount += 1;
+        updateBadge();
+        showNotification(data);
+      }
     });
   }
+
+  // Tự động kết nối phòng ngay khi mở web để nhận thông báo kể cả khi chưa bấm 💬
+  connectRoom(currentRoom);
 
   joinBtn.addEventListener("click", () => {
     currentName = nameInput.value.trim() || "Bạn học";
     localStorage.setItem("3m_chat_name", currentName);
     connectRoom(roomInput.value);
+    requestNotiPermission();
   });
 
   chatForm.addEventListener("submit", async (e) => {
