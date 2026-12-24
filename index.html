@@ -2182,4 +2182,156 @@
     });
   </script>
 </body>
+  <!-- === 3M Focus Real-time Chat (Firebase) === -->
+<button id="chat-fab" onclick="toggleChatBox()" aria-label="Mở chat"
+  style="position:fixed;right:16px;bottom:84px;z-index:9998;width:54px;height:54px;border-radius:50%;background:#0F766E;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,0.28);font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+  💬
+</button>
+
+<div id="chat-modal"
+  style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.45);align-items:flex-end;justify-content:center;">
+  <div style="width:100%;max-width:460px;height:78vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
+    <div style="background:#0F766E;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Phòng Chat 3M Focus</div>
+        <div id="chat-room-label" style="font-size:12px;opacity:0.9;">Phòng: nhom4</div>
+      </div>
+      <button onclick="toggleChatBox()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;">Đóng</button>
+    </div>
+
+    <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;">
+      <input id="chat-name" type="text" placeholder="Tên của bạn"
+        style="flex:1;padding:7px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+      <input id="chat-room" type="text" placeholder="Mã phòng (vd: nhom4)"
+        style="width:125px;padding:7px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+      <button id="chat-join-btn"
+        style="background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
+    </div>
+
+    <div id="chat-messages"
+      style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FAFAFA;">
+      <div style="text-align:center;color:#6B7280;font-size:13px;margin-top:20px;">
+        Nhập tên và mã phòng rồi bấm <b>Vào</b> để bắt đầu nhắn tin.
+      </div>
+    </div>
+
+    <form id="chat-form" style="padding:10px 12px;background:#fff;border-top:1px solid #E5E7EB;display:flex;gap:8px;">
+      <input id="chat-input" type="text" placeholder="Nhập tin nhắn..." autocomplete="off"
+        style="flex:1;padding:10px 12px;border:1px solid #D1D5DB;border-radius:999px;font-size:14px;outline:none;">
+      <button type="submit"
+        style="background:#0F766E;color:#fff;border:none;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;">Gửi</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, push, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
+    authDomain: "chat-ab141.firebaseapp.com",
+    databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
+    projectId: "chat-ab141",
+    storageBucket: "chat-ab141.firebasestorage.app",
+    messagingSenderId: "640484474562",
+    appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const modal = document.getElementById("chat-modal");
+  const nameInput = document.getElementById("chat-name");
+  const roomInput = document.getElementById("chat-room");
+  const roomLabel = document.getElementById("chat-room-label");
+  const joinBtn = document.getElementById("chat-join-btn");
+  const msgBox = document.getElementById("chat-messages");
+  const chatForm = document.getElementById("chat-form");
+  const chatInput = document.getElementById("chat-input");
+
+  let currentRoom = localStorage.getItem("3m_chat_room") || "nhom4";
+  let currentName = localStorage.getItem("3m_chat_name") || "";
+  let activeRef = null;
+
+  nameInput.value = currentName;
+  roomInput.value = currentRoom;
+
+  window.toggleChatBox = () => {
+    const isHidden = modal.style.display === "none" || !modal.style.display;
+    modal.style.display = isHidden ? "flex" : "none";
+    if (isHidden && !activeRef) connectRoom(currentRoom);
+  };
+
+  function safeRoomKey(raw) {
+    return (raw || "nhom4").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "nhom4";
+  }
+
+  function renderMsg(data) {
+    const isMe = data.name === currentName && currentName !== "";
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.flexDirection = "column";
+    wrap.style.alignItems = isMe ? "flex-end" : "flex-start";
+
+    const meta = document.createElement("div");
+    meta.style.fontSize = "11px";
+    meta.style.color = "#6B7280";
+    meta.style.marginBottom = "2px";
+    const t = data.time ? new Date(data.time).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
+    meta.textContent = `${data.name || "Ẩn danh"} • ${t}`;
+
+    const bubble = document.createElement("div");
+    bubble.style.maxWidth = "80%";
+    bubble.style.padding = "8px 12px";
+    bubble.style.borderRadius = isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px";
+    bubble.style.background = isMe ? "#0F766E" : "#E5E7EB";
+    bubble.style.color = isMe ? "#fff" : "#111827";
+    bubble.style.fontSize = "14px";
+    bubble.style.wordBreak = "break-word";
+    bubble.textContent = data.text || "";
+
+    wrap.appendChild(meta);
+    wrap.appendChild(bubble);
+    msgBox.appendChild(wrap);
+    msgBox.scrollTop = msgBox.scrollHeight;
+  }
+
+  function connectRoom(room) {
+    if (activeRef) off(activeRef);
+    currentRoom = safeRoomKey(room);
+    localStorage.setItem("3m_chat_room", currentRoom);
+    roomInput.value = currentRoom;
+    roomLabel.textContent = `Phòng: ${currentRoom}`;
+    msgBox.innerHTML = "";
+
+    activeRef = query(ref(db, `rooms/${currentRoom}`), limitToLast(60));
+    onChildAdded(activeRef, (snap) => {
+      renderMsg(snap.val());
+    });
+  }
+
+  joinBtn.addEventListener("click", () => {
+    currentName = nameInput.value.trim() || "Bạn học";
+    localStorage.setItem("3m_chat_name", currentName);
+    connectRoom(roomInput.value);
+  });
+
+  chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = chatInput.value.trim();
+    if (!text) return;
+    currentName = nameInput.value.trim() || "Bạn học";
+    localStorage.setItem("3m_chat_name", currentName);
+    if (!activeRef) connectRoom(roomInput.value);
+
+    await push(ref(db, `rooms/${currentRoom}`), {
+      name: currentName,
+      text,
+      time: Date.now()
+    });
+    chatInput.value = "";
+  });
+</script>
+<!-- === /3M Focus Real-time Chat === -->
 </html>
