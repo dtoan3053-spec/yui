@@ -2182,24 +2182,12 @@
     });
   </script>
 </body>
-  <!-- === 3M Focus Countdown Sound === -->
-<button id="sound-fab" onclick="toggleTimerSound()" aria-label="Bật tắt âm thanh đếm ngược"
-  style="position:fixed;right:16px;bottom:146px;z-index:9998;width:46px;height:46px;border-radius:50%;background:#1F2937;color:#fff;border:none;box-shadow:0 4px 14px rgba(0,0,0,0.25);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
-  🔊
-</button>
-
+<!-- === 3M Focus Countdown Sound === -->
 <script>
   (function () {
-    let soundOn = localStorage.getItem("3m_sound_on") !== "0";
     let audioCtx = null;
     let lastTimeText = "";
-    const btn = document.getElementById("sound-fab");
-
-    function updateBtn() {
-      btn.textContent = soundOn ? "🔊" : "🔇";
-      btn.style.background = soundOn ? "#0F766E" : "#6B7280";
-    }
-    updateBtn();
+    let lastChimeAt = 0;
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -2211,50 +2199,51 @@
       }
     }
 
-    // iOS bắt buộc người dùng chạm màn hình 1 lần mới cho phép phát âm thanh
     document.addEventListener("touchstart", unlockAudio, { passive: true, once: true });
     document.addEventListener("click", unlockAudio, { passive: true, once: true });
 
-    window.toggleTimerSound = function () {
-      soundOn = !soundOn;
-      localStorage.setItem("3m_sound_on", soundOn ? "1" : "0");
-      updateBtn();
-      unlockAudio();
-      if (soundOn) playTick();
-    };
+    function findSoundButton() {
+      const buttons = document.querySelectorAll("button");
+      for (const b of buttons) {
+        if ((b.textContent || "").includes("Âm thanh:")) return b;
+      }
+      return null;
+    }
 
-    function playTick() {
-      if (!soundOn || !audioCtx || audioCtx.state !== "running") return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(900, now);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.05);
+    function isSoundOn() {
+      const btn = findSoundButton();
+      if (!btn) return true;
+      return (btn.textContent || "").toUpperCase().includes("BẬT");
     }
 
     function playDoneChime() {
-      if (!soundOn || !audioCtx || audioCtx.state !== "running") return;
-      const notes = [523.25, 659.25, 783.99];
+      if (!isSoundOn() || !audioCtx || audioCtx.state !== "running") return;
+      const nowMs = Date.now();
+      if (nowMs - lastChimeAt < 2500) return; // chống kêu lặp
+      lastChimeAt = nowMs;
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, i) => {
         const t = audioCtx.currentTime + i * 0.16;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.18, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(t);
-        osc.stop(t + 0.46);
+        osc.stop(t + 0.56);
       });
     }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn && (btn.textContent || "").includes("Âm thanh:")) {
+        unlockAudio();
+      }
+    });
 
     function findTimerText() {
       const candidates = document.querySelectorAll("div, span, p, h1, h2, h3");
@@ -2272,21 +2261,21 @@
       return m * 60 + s;
     }
 
-    // Kiểm tra đồng hồ mỗi 250ms để phát tiếng đúng giây
+    // Quét mỗi 150ms để không bỏ lỡ lúc đồng hồ nhảy về giờ mới
     setInterval(() => {
       const current = findTimerText();
       if (!current) return;
       if (lastTimeText && current !== lastTimeText) {
         const prevSec = toSeconds(lastTimeText);
         const currSec = toSeconds(current);
-        if (currSec === 0 && prevSec > 0) {
+
+        // Hết giờ: chạm 00:00 HOẶC từ 00:01 nhảy thẳng về mức giờ mới
+        if ((currSec === 0 && prevSec > 0) || (prevSec === 1 && currSec > 1)) {
           playDoneChime();
-        } else if (currSec < prevSec) {
-          playTick();
         }
       }
       lastTimeText = current;
-    }, 250);
+    }, 150);
   })();
 </script>
 <!-- === /3M Focus Countdown Sound === -->
