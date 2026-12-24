@@ -2199,13 +2199,13 @@
       <button onclick="toggleChatBox()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;">Đóng</button>
     </div>
 
-    <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;">
+       <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;align-items:center;">
       <input id="chat-name" type="text" placeholder="Tên của bạn"
-        style="flex:1;padding:7px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-      <input id="chat-room" type="text" placeholder="Mã phòng (vd: nhom4)"
-        style="width:125px;padding:7px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+        style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+      <input id="chat-room" type="text" placeholder="Mã phòng"
+        style="flex:1;min-width:0;max-width:110px;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
       <button id="chat-join-btn"
-        style="background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
+        style="flex-shrink:0;white-space:nowrap;background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
     </div>
 
     <div id="chat-messages"
