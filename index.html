@@ -2203,43 +2203,67 @@
 
 <div id="chat-modal"
   style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.45);align-items:flex-end;justify-content:center;">
-  <div style="width:100%;max-width:460px;height:78vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
-    <div style="background:#0F766E;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
-      <div>
+  <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
+    <div style="background:#0F766E;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="min-width:0;">
         <div style="font-weight:700;font-size:15px;">Phòng Chat 3M Focus</div>
-        <div id="chat-room-label" style="font-size:12px;opacity:0.9;">Phòng: nhom4</div>
+        <div id="chat-room-label" style="font-size:12px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chưa vào phòng</div>
       </div>
-      <button onclick="toggleChatBox()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;">Đóng</button>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button id="chat-members-btn" onclick="toggleMemberPanel()"
+          style="display:none;background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">👥 TV</button>
+        <button onclick="toggleChatBox()"
+          style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">Đóng</button>
+      </div>
     </div>
 
-    <div style="padding:8px 12px;background:#F3F4F6;display:flex;gap:6px;border-bottom:1px solid #E5E7EB;align-items:center;">
-      <input id="chat-name" type="text" placeholder="Tên của bạn"
-        style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-      <input id="chat-room" type="text" placeholder="Mã phòng"
-        style="flex:1;min-width:0;max-width:110px;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-      <button id="chat-join-btn"
-        style="flex-shrink:0;white-space:nowrap;background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
+    <div style="padding:8px 10px;background:#F3F4F6;border-bottom:1px solid #E5E7EB;display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="chat-name" type="text" placeholder="Tên của bạn"
+          style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+        <input id="chat-room" type="text" placeholder="Mã phòng"
+          style="flex:1;min-width:0;max-width:110px;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="chat-pass" type="password" placeholder="Mật khẩu phòng (để trống nếu không đặt)"
+          style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
+        <button id="chat-join-btn"
+          style="flex-shrink:0;white-space:nowrap;background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
+      </div>
+    </div>
+
+    <div id="chat-member-panel"
+      style="display:none;max-height:200px;overflow-y:auto;background:#F9FAFB;border-bottom:1px solid #E5E7EB;padding:8px 12px;">
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:6px;">Danh sách thành viên</div>
+      <div id="chat-member-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <button id="chat-delete-room-btn"
+        style="display:none;margin-top:10px;width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:600;cursor:pointer;">
+        🗑️ Xóa nhóm này
+      </button>
     </div>
 
     <div id="chat-messages"
       style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FAFAFA;">
       <div style="text-align:center;color:#6B7280;font-size:13px;margin-top:20px;">
-        Nhập tên và mã phòng rồi bấm <b>Vào</b> để bắt đầu nhắn tin.
+        Nhập tên, mã phòng và mật khẩu rồi bấm <b>Vào</b>.<br>
+        <span style="font-size:12px;">(Người tạo phòng đầu tiên sẽ là nhóm trưởng 👑)</span>
       </div>
     </div>
 
     <form id="chat-form" style="padding:10px 12px;background:#fff;border-top:1px solid #E5E7EB;display:flex;gap:8px;">
       <input id="chat-input" type="text" placeholder="Nhập tin nhắn..." autocomplete="off"
-        style="flex:1;padding:10px 12px;border:1px solid #D1D5DB;border-radius:999px;font-size:14px;outline:none;">
+        style="flex:1;min-width:0;padding:10px 12px;border:1px solid #D1D5DB;border-radius:999px;font-size:14px;outline:none;">
       <button type="submit"
-        style="background:#0F766E;color:#fff;border:none;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;">Gửi</button>
+        style="flex-shrink:0;background:#0F766E;color:#fff;border:none;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;">Gửi</button>
     </form>
   </div>
 </div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import {
+    getDatabase, ref, push, set, get, remove, onChildAdded, onValue, query, limitToLast, off
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
@@ -2254,6 +2278,13 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
+  // Định danh thiết bị duy nhất (không cần đăng ký tài khoản)
+  let myUid = localStorage.getItem("3m_chat_uid");
+  if (!myUid) {
+    myUid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("3m_chat_uid", myUid);
+  }
+
   const modal = document.getElementById("chat-modal");
   const badge = document.getElementById("chat-badge");
   const toast = document.getElementById("chat-toast");
@@ -2261,7 +2292,12 @@
   const toastBody = document.getElementById("chat-toast-body");
   const nameInput = document.getElementById("chat-name");
   const roomInput = document.getElementById("chat-room");
+  const passInput = document.getElementById("chat-pass");
   const roomLabel = document.getElementById("chat-room-label");
+  const membersBtn = document.getElementById("chat-members-btn");
+  const memberPanel = document.getElementById("chat-member-panel");
+  const memberList = document.getElementById("chat-member-list");
+  const deleteRoomBtn = document.getElementById("chat-delete-room-btn");
   const joinBtn = document.getElementById("chat-join-btn");
   const msgBox = document.getElementById("chat-messages");
   const chatForm = document.getElementById("chat-form");
@@ -2269,13 +2305,30 @@
 
   let currentRoom = localStorage.getItem("3m_chat_room") || "nhom4";
   let currentName = localStorage.getItem("3m_chat_name") || "";
-  let activeRef = null;
+  let isOwner = false;
+  let joinedRoom = null;
+  let isDeletingSelf = false;
+  let activeMsgRef = null;
+  let activeMembersRef = null;
+  let activeKickRef = null;
+  let activeMetaRef = null;
   let unreadCount = 0;
   let toastTimer = null;
   const pageOpenedAt = Date.now();
 
   nameInput.value = currentName;
   roomInput.value = currentRoom;
+
+  async function hashPass(str) {
+    const clean = (str || "").trim();
+    if (!clean) return "";
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function safeRoomKey(raw) {
+    return (raw || "nhom4").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "nhom4";
+  }
 
   function isChatOpen() {
     return modal.style.display === "flex";
@@ -2290,23 +2343,31 @@
     }
   }
 
+  function showStatus(text, isError = false) {
+    const div = document.createElement("div");
+    div.style.textAlign = "center";
+    div.style.fontSize = "12px";
+    div.style.margin = "8px 0";
+    div.style.padding = "6px 10px";
+    div.style.borderRadius = "8px";
+    div.style.background = isError ? "#FEE2E2" : "#E5E7EB";
+    div.style.color = isError ? "#991B1B" : "#374151";
+    div.textContent = text;
+    msgBox.appendChild(div);
+    msgBox.scrollTop = msgBox.scrollHeight;
+  }
+
   function showNotification(data) {
     const sender = data.name || "Ẩn danh";
     const text = data.text || "";
-
-    // 1. Hiện banner thông báo nổi bên trong app
-    toastTitle.textContent = `${sender} (${currentRoom})`;
+    toastTitle.textContent = `${sender} (${joinedRoom || currentRoom})`;
     toastBody.textContent = text;
     toast.style.display = "flex";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast.style.display = "none"; }, 4000);
 
-    // 2. Hiện thông báo hệ thống nếu đã cấp quyền & tab đang ẩn/đóng chat
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-      new Notification(`3M Focus • ${sender}`, {
-        body: text,
-        icon: "icon.jpg.JPEG"
-      });
+      new Notification(`3M Focus • ${sender}`, { body: text, icon: "icon.jpg.JPEG" });
     }
   }
 
@@ -2316,9 +2377,25 @@
     }
   }
 
+  function disconnectListeners() {
+    if (activeMsgRef) { off(activeMsgRef); activeMsgRef = null; }
+    if (activeMembersRef) { off(activeMembersRef); activeMembersRef = null; }
+    if (activeKickRef) { off(activeKickRef); activeKickRef = null; }
+    if (activeMetaRef) { off(activeMetaRef); activeMetaRef = null; }
+    joinedRoom = null;
+    isOwner = false;
+    membersBtn.style.display = "none";
+    memberPanel.style.display = "none";
+    deleteRoomBtn.style.display = "none";
+  }
+
   window.openChatFromToast = () => {
     toast.style.display = "none";
     if (!isChatOpen()) window.toggleChatBox();
+  };
+
+  window.toggleMemberPanel = () => {
+    memberPanel.style.display = memberPanel.style.display === "none" ? "block" : "none";
   };
 
   window.toggleChatBox = () => {
@@ -2333,12 +2410,12 @@
     }
   };
 
-  function safeRoomKey(raw) {
-    return (raw || "nhom4").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "nhom4";
-  }
-
   function renderMsg(data) {
-    const isMe = data.name === currentName && currentName !== "";
+    if (data.system) {
+      showStatus(data.text || "");
+      return;
+    }
+    const isMe = data.uid === myUid || (!data.uid && data.name === currentName && currentName !== "");
     const wrap = document.createElement("div");
     wrap.style.display = "flex";
     wrap.style.flexDirection = "column";
@@ -2349,7 +2426,8 @@
     meta.style.color = "#6B7280";
     meta.style.marginBottom = "2px";
     const t = data.time ? new Date(data.time).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
-    meta.textContent = `${data.name || "Ẩn danh"} • ${t}`;
+    const crown = data.isOwner ? "👑 " : "";
+    meta.textContent = `${crown}${data.name || "Ẩn danh"} • ${t}`;
 
     const bubble = document.createElement("div");
     bubble.style.maxWidth = "80%";
@@ -2367,50 +2445,202 @@
     msgBox.scrollTop = msgBox.scrollHeight;
   }
 
-  function connectRoom(room) {
-    if (activeRef) off(activeRef);
-    currentRoom = safeRoomKey(room);
-    localStorage.setItem("3m_chat_room", currentRoom);
-    roomInput.value = currentRoom;
-    roomLabel.textContent = `Phòng: ${currentRoom}`;
-    msgBox.innerHTML = "";
+  function renderMembers(membersObj, ownerId) {
+    memberList.innerHTML = "";
+    const entries = Object.entries(membersObj || {});
+    if (!entries.length) {
+      memberList.innerHTML = `<div style="font-size:12px;color:#6B7280;">Chưa có thành viên nào.</div>`;
+      return;
+    }
+    entries.forEach(([uid, info]) => {
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.justifyContent = "space-between";
+      row.style.gap = "8px";
+      row.style.fontSize = "13px";
 
-    activeRef = query(ref(db, `rooms/${currentRoom}`), limitToLast(60));
-    onChildAdded(activeRef, (snap) => {
-      const data = snap.val();
-      if (!data) return;
-      renderMsg(data);
+      const label = document.createElement("span");
+      label.textContent = `${uid === ownerId ? "👑 " : ""}${info.name || "Ẩn danh"}${uid === myUid ? " (bạn)" : ""}`;
+      label.style.color = "#111827";
+      row.appendChild(label);
 
-      const isNewMessage = data.time && data.time > pageOpenedAt;
-      const isFromOther = !currentName || data.name !== currentName;
-      if (isNewMessage && isFromOther && (!isChatOpen() || document.hidden)) {
-        unreadCount += 1;
-        updateBadge();
-        showNotification(data);
+      if (isOwner && uid !== myUid) {
+        const kickBtn = document.createElement("button");
+        kickBtn.textContent = "Kick";
+        kickBtn.style.background = "#EF4444";
+        kickBtn.style.color = "#fff";
+        kickBtn.style.border = "none";
+        kickBtn.style.borderRadius = "6px";
+        kickBtn.style.padding = "3px 10px";
+        kickBtn.style.fontSize = "12px";
+        kickBtn.style.fontWeight = "600";
+        kickBtn.style.cursor = "pointer";
+        kickBtn.onclick = async () => {
+          if (!joinedRoom) return;
+          await set(ref(db, `roomKicked/${joinedRoom}/${uid}`), Date.now());
+          await remove(ref(db, `roomMembers/${joinedRoom}/${uid}`));
+          await push(ref(db, `rooms/${joinedRoom}`), {
+            system: true,
+            text: `Nhóm trưởng đã mời ${info.name || "một thành viên"} rời khỏi phòng.`,
+            time: Date.now()
+          });
+        };
+        row.appendChild(kickBtn);
       }
+      memberList.appendChild(row);
     });
   }
 
-  // Tự động kết nối phòng ngay khi mở web để nhận thông báo kể cả khi chưa bấm 💬
-  connectRoom(currentRoom);
+  deleteRoomBtn.addEventListener("click", async () => {
+    if (!isOwner || !joinedRoom) return;
+    const roomToDelete = joinedRoom;
+    const ok = confirm(`Bạn có chắc muốn xóa toàn bộ nhóm "${roomToDelete}" và tất cả tin nhắn? Thao tác này không thể hoàn tác!`);
+    if (!ok) return;
 
-  joinBtn.addEventListener("click", () => {
-    currentName = nameInput.value.trim() || "Bạn học";
-    localStorage.setItem("3m_chat_name", currentName);
-    connectRoom(roomInput.value);
-    requestNotiPermission();
+    try {
+      isDeletingSelf = true;
+      await Promise.all([
+        remove(ref(db, `rooms/${roomToDelete}`)),
+        remove(ref(db, `roomMembers/${roomToDelete}`)),
+        remove(ref(db, `roomKicked/${roomToDelete}`)),
+        remove(ref(db, `roomMeta/${roomToDelete}`))
+      ]);
+      disconnectListeners();
+      msgBox.innerHTML = "";
+      roomLabel.textContent = "Chưa vào phòng";
+      showStatus(`Đã xóa nhóm "${roomToDelete}" thành công.`);
+    } catch (err) {
+      showStatus("Không thể xóa nhóm. Vui lòng thử lại.", true);
+    } finally {
+      isDeletingSelf = false;
+    }
   });
+
+  async function joinRoom() {
+    currentName = nameInput.value.trim() || "Bạn học";
+    const room = safeRoomKey(roomInput.value);
+    const passHash = await hashPass(passInput.value);
+
+    localStorage.setItem("3m_chat_name", currentName);
+    localStorage.setItem("3m_chat_room", room);
+    roomInput.value = room;
+    currentRoom = room;
+
+    disconnectListeners();
+    msgBox.innerHTML = "";
+    roomLabel.textContent = `Đang kiểm tra phòng ${room}...`;
+
+    try {
+      // 1. Kiểm tra xem có bị kick không
+      const kickSnap = await get(ref(db, `roomKicked/${room}/${myUid}`));
+      if (kickSnap.exists()) {
+        roomLabel.textContent = `Bị chặn khỏi phòng: ${room}`;
+        showStatus("Bạn đã bị nhóm trưởng mời rời khỏi phòng này.", true);
+        return;
+      }
+
+      // 2. Kiểm tra hoặc tạo phòng mới (người tạo là nhóm trưởng)
+      const metaRef = ref(db, `roomMeta/${room}`);
+      const metaSnap = await get(metaRef);
+      let meta = metaSnap.val();
+
+      if (!meta) {
+        meta = {
+          ownerId: myUid,
+          ownerName: currentName,
+          passwordHash: passHash,
+          createdAt: Date.now()
+        };
+        await set(metaRef, meta);
+        isOwner = true;
+      } else {
+        if (meta.passwordHash && meta.passwordHash !== passHash) {
+          roomLabel.textContent = `Sai mật khẩu: ${room}`;
+          showStatus("Mật khẩu phòng không đúng. Vui lòng nhập lại!", true);
+          return;
+        }
+        isOwner = meta.ownerId === myUid;
+      }
+
+      // 3. Ghi danh thành viên
+      joinedRoom = room;
+      await set(ref(db, `roomMembers/${room}/${myUid}`), {
+        name: currentName,
+        lastSeen: Date.now()
+      });
+
+      const hasPass = meta.passwordHash ? " 🔒" : "";
+      roomLabel.textContent = `Phòng: ${room}${hasPass}${isOwner ? " • Nhóm trưởng 👑" : ""}`;
+      membersBtn.style.display = "inline-block";
+      deleteRoomBtn.style.display = isOwner ? "block" : "none";
+
+      // 4. Nghe trạng thái phòng bị xóa theo thời gian thực
+      activeMetaRef = ref(db, `roomMeta/${room}`);
+      onValue(activeMetaRef, (snap) => {
+        if (!snap.exists() && joinedRoom === room && !isDeletingSelf) {
+          disconnectListeners();
+          msgBox.innerHTML = "";
+          roomLabel.textContent = "Nhóm đã bị xóa";
+          showStatus("Nhóm này đã bị nhóm trưởng xóa.", true);
+        }
+      });
+
+      // 5. Nghe trạng thái bị kick theo thời gian thực
+      activeKickRef = ref(db, `roomKicked/${room}/${myUid}`);
+      onValue(activeKickRef, (snap) => {
+        if (snap.exists() && joinedRoom === room) {
+          disconnectListeners();
+          msgBox.innerHTML = "";
+          roomLabel.textContent = `Đã bị mời rời phòng: ${room}`;
+          showStatus("Bạn đã bị nhóm trưởng mời rời khỏi phòng này.", true);
+        }
+      });
+
+      // 6. Nghe danh sách thành viên
+      activeMembersRef = ref(db, `roomMembers/${room}`);
+      onValue(activeMembersRef, (snap) => {
+        renderMembers(snap.val(), meta.ownerId);
+      });
+
+      // 7. Nghe tin nhắn
+      activeMsgRef = query(ref(db, `rooms/${room}`), limitToLast(60));
+      onChildAdded(activeMsgRef, (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        renderMsg(data);
+
+        const isNewMessage = data.time && data.time > pageOpenedAt;
+        const isFromOther = data.uid !== myUid && !data.system;
+        if (isNewMessage && isFromOther && (!isChatOpen() || document.hidden)) {
+          unreadCount += 1;
+          updateBadge();
+          showNotification(data);
+        }
+      });
+
+      requestNotiPermission();
+    } catch (err) {
+      roomLabel.textContent = "Lỗi kết nối";
+      showStatus("Không kết nối được phòng chat. Thử tải lại trang.", true);
+    }
+  }
+
+  joinBtn.addEventListener("click", joinRoom);
 
   chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = chatInput.value.trim();
     if (!text) return;
-    currentName = nameInput.value.trim() || "Bạn học";
-    localStorage.setItem("3m_chat_name", currentName);
-    if (!activeRef) connectRoom(roomInput.value);
+    if (!joinedRoom) {
+      showStatus("Hãy nhập tên, mã phòng (và mật khẩu nếu có) rồi bấm Vào trước.", true);
+      return;
+    }
 
-    await push(ref(db, `rooms/${currentRoom}`), {
+    await push(ref(db, `rooms/${joinedRoom}`), {
+      uid: myUid,
       name: currentName,
+      isOwner,
       text,
       time: Date.now()
     });
