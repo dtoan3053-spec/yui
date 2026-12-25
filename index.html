@@ -2182,6 +2182,63 @@
     });
   </script>
 </body>
+  <!-- === Ẩn Danh sách phản hồi với người dùng thường (Chỉ Admin xem) === -->
+<style id="tm-fb-admin-only-style">
+  /* Mặc định ẩn khung Phản hồi người dùng đã lưu */
+  body:not([data-tm-admin="1"]) #tm-saved-feedback-box {
+    display: none !important;
+  }
+  /* Ẩn luôn khung "Danh sách phản hồi (0)" gốc của app khi không phải Admin */
+  body:not([data-tm-admin="1"]) [data-tm-native-fb-card="1"] {
+    display: none !important;
+  }
+</style>
+<script>
+(() => {
+  const ADMIN_KEY = "3m_is_admin";
+  const OWN_SEL = "#tm-saved-feedback-box, #chat-modal, #tm-guide-modal, #tm-admin-panel, #chat-toast";
+
+  function markNativeFeedbackCard() {
+    for (const el of document.querySelectorAll("h1, h2, h3, h4, div, p, span")) {
+      if (el.closest(OWN_SEL) || el.closest("[data-tm-native-fb-card='1']")) continue;
+      if (el.children.length > 0 && !/^H[1-6]$/.test(el.tagName)) continue;
+      const txt = (el.textContent || "").trim();
+      if (!/^danh sách phản hồi\s*\(\s*\d+\s*\)$/i.test(txt)) continue;
+
+      let card = el;
+      let cur = el.parentElement;
+      for (let i = 0; i < 4 && cur && cur !== document.body; i++) {
+        if (/^(MAIN|SECTION|BODY)$/.test(cur.tagName)) break;
+        if (cur.querySelector("#tm-saved-feedback-box, textarea, form")) break;
+        card = cur;
+        cur = cur.parentElement;
+      }
+      card.setAttribute("data-tm-native-fb-card", "1");
+    }
+  }
+
+  function syncAdminVisibility() {
+    if (!document.body) return;
+    const isAdmin = localStorage.getItem(ADMIN_KEY) === "1";
+    if (isAdmin) document.body.setAttribute("data-tm-admin", "1");
+    else document.body.removeAttribute("data-tm-admin");
+    markNativeFeedbackCard();
+  }
+
+  syncAdminVisibility();
+  setInterval(syncAdminVisibility, 400);
+  window.addEventListener("storage", syncAdminVisibility);
+  document.addEventListener("click", () => {
+    setTimeout(syncAdminVisibility, 80);
+    setTimeout(syncAdminVisibility, 300);
+  });
+  new MutationObserver(syncAdminVisibility).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<!-- === /Ẩn Danh sách phản hồi với người dùng thường === -->
   <!-- === 3M Focus Admin Mode v2 === -->
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
