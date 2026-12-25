@@ -2182,6 +2182,92 @@
     });
   </script>
 </body>
+  <!-- === Fix nút Xóa nhóm cho Google App iPhone (không dùng confirm) === -->
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
+    authDomain: "chat-ab141.firebaseapp.com",
+    databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
+    projectId: "chat-ab141",
+    storageBucket: "chat-ab141.firebasestorage.app",
+    messagingSenderId: "640484474562",
+    appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
+  };
+
+  const app = getApps().find((a) => a.name === "tmDelFixApp")
+    || getApps()[0]
+    || initializeApp(firebaseConfig, "tmDelFixApp");
+  const db = getDatabase(app);
+
+  let armed = false;
+  let armedTimer = null;
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("#chat-delete-room-btn");
+    if (!btn) return;
+
+    // Chặn hàm confirm() cũ của v5
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const labelEl = document.getElementById("chat-room-label");
+    const roomInput = document.getElementById("chat-room");
+    const rawFromLabel = (labelEl?.textContent || "").match(/Phòng:\s*([a-z0-9_-]+)/i)?.[1];
+    const room = (rawFromLabel || roomInput?.value || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+
+    if (!room) {
+      if (labelEl) labelEl.textContent = "Chưa xác định được mã phòng";
+      return;
+    }
+
+    if (!armed) {
+      armed = true;
+      btn.textContent = `⚠️ Bấm lần nữa để xóa "${room}"`;
+      btn.style.background = "#991B1B";
+      clearTimeout(armedTimer);
+      armedTimer = setTimeout(() => {
+        armed = false;
+        btn.textContent = "🗑️ Xóa nhóm này";
+        btn.style.background = "#DC2626";
+      }, 4000);
+      return;
+    }
+
+    armed = false;
+    clearTimeout(armedTimer);
+    btn.disabled = true;
+    btn.textContent = "Đang xóa...";
+
+    try {
+      await Promise.all([
+        remove(ref(db, `rooms/${room}`)),
+        remove(ref(db, `roomMembers/${room}`)),
+        remove(ref(db, `roomKicked/${room}`)),
+        remove(ref(db, `roomMeta/${room}`))
+      ]);
+      const msgBox = document.getElementById("chat-messages");
+      const memberPanel = document.getElementById("chat-member-panel");
+      const membersBtn = document.getElementById("chat-members-btn");
+      if (msgBox) {
+        msgBox.innerHTML = `<div style="text-align:center;font-size:12px;margin:12px 0;padding:8px 10px;border-radius:8px;background:#E5E7EB;color:#374151;">Đã xóa nhóm "${room}" thành công.</div>`;
+      }
+      if (labelEl) labelEl.textContent = "Chưa vào phòng";
+      if (memberPanel) memberPanel.style.display = "none";
+      if (membersBtn) membersBtn.style.display = "none";
+      btn.style.display = "none";
+    } catch (err) {
+      btn.textContent = "Lỗi xóa nhóm — thử lại";
+      btn.style.background = "#DC2626";
+    } finally {
+      btn.disabled = false;
+    }
+  }, true);
+</script>
+<!-- === /Fix nút Xóa nhóm === -->
   <!-- === 3M Focus Replace Header with Daily Flame Streak === -->
 <style id="tm-streak-style">
   #tm-streak-bar {
@@ -2488,7 +2574,7 @@
 })();
 </script>
 <!-- === /Ẩn Danh sách phản hồi với người dùng thường === -->
-  <!-- === 3M Focus Admin Mode v2 === -->
+  <!-- === 3M Focus Admin Mode v3 (Không dùng prompt/alert/confirm) === -->
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getDatabase, ref, remove, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -2511,13 +2597,32 @@
     || initializeApp(firebaseConfig, "tmAdminApp");
   const db = getDatabase(app);
 
-  // Nút Admin luôn hiện ở góc dưới bên trái
+  // Nút Admin nổi
   const btn = document.createElement("button");
   btn.id = "tm-admin-btn";
   btn.type = "button";
   btn.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:9999;padding:7px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.5);font-size:12px;font-weight:700;cursor:pointer;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.3);";
   document.body.appendChild(btn);
 
+  // Hộp đăng nhập Admin (thay cho prompt/alert)
+  const loginModal = document.createElement("div");
+  loginModal.id = "tm-admin-login-modal";
+  loginModal.style.cssText = "display:none;position:fixed;inset:0;z-index:10006;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
+  loginModal.innerHTML = `
+    <div style="width:100%;max-width:320px;background:#1E293B;color:#F8FAFC;border-radius:16px;padding:16px;border:1px solid #2DD4BF;box-shadow:0 12px 28px rgba(0,0,0,0.4);">
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px;">🔑 Đăng nhập Admin</div>
+      <input id="tm-admin-pw-input" type="password" placeholder="Nhập mật khẩu Admin" autocomplete="off"
+        style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0F172A;color:#F8FAFC;font-size:14px;outline:none;margin-bottom:8px;">
+      <div id="tm-admin-pw-err" style="display:none;color:#F87171;font-size:12px;margin-bottom:8px;">Sai mật khẩu Admin!</div>
+      <div style="display:flex;gap:8px;">
+        <button id="tm-admin-login-cancel" type="button" style="flex:1;background:#334155;color:#F8FAFC;border:none;border-radius:10px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;">Hủy</button>
+        <button id="tm-admin-login-ok" type="button" style="flex:1;background:#0F766E;color:#FFFFFF;border:none;border-radius:10px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;">Vào</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(loginModal);
+
+  // Bảng quản lý phản hồi
   const panel = document.createElement("div");
   panel.id = "tm-admin-panel";
   panel.style.cssText = "display:none;position:fixed;inset:0;z-index:10005;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
@@ -2535,6 +2640,8 @@
   `;
   document.body.appendChild(panel);
 
+  const pwInput = loginModal.querySelector("#tm-admin-pw-input");
+  const pwErr = loginModal.querySelector("#tm-admin-pw-err");
   const listEl = panel.querySelector("#tm-admin-list");
   const isAdmin = () => localStorage.getItem(KEY) === "1";
 
@@ -2543,10 +2650,12 @@
       btn.textContent = "🛡️ Admin: BẬT";
       btn.style.background = "#0F766E";
       btn.style.color = "#FFFFFF";
+      document.body.setAttribute("data-tm-admin", "1");
     } else {
       btn.textContent = "🔑 Admin";
       btn.style.background = "#1E293B";
       btn.style.color = "#E2E8F0";
+      document.body.removeAttribute("data-tm-admin");
     }
   }
 
@@ -2570,12 +2679,22 @@
           info.querySelector("b").textContent = item.name || "Ẩn danh";
           info.querySelector("span").textContent = item.text || "(Chỉ gửi đánh giá)";
 
+          // Xóa 2 lần chạm (không dùng confirm)
           const del = document.createElement("button");
           del.type = "button";
           del.textContent = "Xóa";
           del.style.cssText = "background:#EF4444;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;";
+          let armed = false, timer = null;
           del.onclick = async () => {
-            if (!confirm("Xóa phản hồi này cho tất cả mọi người?")) return;
+            if (!armed) {
+              armed = true;
+              del.textContent = "Chắc chắn?";
+              del.style.background = "#991B1B";
+              clearTimeout(timer);
+              timer = setTimeout(() => { armed = false; del.textContent = "Xóa"; del.style.background = "#EF4444"; }, 3500);
+              return;
+            }
+            clearTimeout(timer);
             await remove(ref(db, `feedbacks/${key}`));
           };
 
@@ -2586,17 +2705,36 @@
     });
   }
 
+  function submitLogin() {
+    if (pwInput.value === ADMIN_PASS) {
+      localStorage.setItem(KEY, "1");
+      pwErr.style.display = "none";
+      pwInput.value = "";
+      loginModal.style.display = "none";
+      updateBtn();
+      panel.style.display = "flex";
+      loadFeedbacks();
+    } else {
+      pwErr.style.display = "block";
+    }
+  }
+
   btn.addEventListener("click", () => {
     if (!isAdmin()) {
-      const pw = prompt("Nhập mật khẩu Admin:");
-      if (pw === null) return;
-      if (pw !== ADMIN_PASS) return alert("Sai mật khẩu Admin!");
-      localStorage.setItem(KEY, "1");
-      updateBtn();
+      pwErr.style.display = "none";
+      pwInput.value = "";
+      loginModal.style.display = "flex";
+      setTimeout(() => pwInput.focus(), 100);
+      return;
     }
     panel.style.display = "flex";
     loadFeedbacks();
   });
+
+  loginModal.querySelector("#tm-admin-login-ok").onclick = submitLogin;
+  loginModal.querySelector("#tm-admin-login-cancel").onclick = () => { loginModal.style.display = "none"; };
+  loginModal.addEventListener("click", (e) => { if (e.target === loginModal) loginModal.style.display = "none"; });
+  pwInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitLogin(); });
 
   panel.querySelector("#tm-admin-close").onclick = () => { panel.style.display = "none"; };
   panel.querySelector("#tm-admin-logout").onclick = () => {
@@ -2608,7 +2746,7 @@
 
   updateBtn();
 </script>
-<!-- === /3M Focus Admin Mode v2 === -->
+<!-- === /3M Focus Admin Mode v3 === -->
   <!-- === 3M Focus Unified Upgrade v5 (Instant Hide + Feedback + Full Guide + Chat) === -->
 <style id="3m-upgrade-styles">
   @keyframes tmGlowBreak {
