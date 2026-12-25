@@ -2182,7 +2182,40 @@
     });
   </script>
 </body>
-<!-- === 3M Focus Unified Upgrade (Chat + Real-Time Sync + Auto-Lock) === -->
+<!-- === 3M Focus Unified Upgrade v2 (Fixed Trigger + Break Transition) === -->
+<style id="3m-upgrade-styles">
+  @keyframes tmGlowBreak {
+    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(56, 189, 248, 0); }
+    25% { opacity: 1; box-shadow: inset 0 0 65px 14px rgba(56, 189, 248, 0.45); }
+    60% { opacity: 0.9; box-shadow: inset 0 0 80px 18px rgba(45, 212, 191, 0.35); }
+    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(45, 212, 191, 0); }
+  }
+  @keyframes tmGlowFocus {
+    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(15, 118, 110, 0); }
+    30% { opacity: 0.9; box-shadow: inset 0 0 55px 10px rgba(20, 184, 166, 0.35); }
+    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(20, 184, 166, 0); }
+  }
+  @keyframes tmPopIn {
+    0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #focus-transition-glow.fx-break {
+    animation: tmGlowBreak 1.8s ease-out forwards;
+  }
+  #focus-transition-glow.fx-focus {
+    animation: tmGlowFocus 1.3s ease-out forwards;
+  }
+  #focus-done-overlay.fx-show #focus-done-card {
+    animation: tmPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #chat-fab {
+    transition: background-color 0.25s ease, transform 0.2s ease;
+  }
+</style>
+
+<div id="focus-transition-glow"
+  style="pointer-events:none;position:fixed;inset:0;z-index:9994;opacity:0;"></div>
+
 <button id="chat-fab" aria-label="Mở chat"
   style="position:fixed;right:12px;top:40vh;z-index:9995;width:46px;height:46px;border-radius:50%;background:#0F766E;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,0.3);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;">
   <span id="chat-fab-icon">💬</span>
@@ -2211,24 +2244,21 @@
 
 <div id="focus-done-overlay"
   style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="width:100%;max-width:340px;background:#1F2937;color:#F9FAFB;border:1px solid #0F766E;border-radius:18px;padding:20px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,0.45);">
-    <div style="font-size:34px;margin-bottom:6px;">⏰</div>
-    <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Đã hết giờ tập trung!</div>
+  <div id="focus-done-card"
+    style="width:100%;max-width:340px;background:#1F2937;color:#F9FAFB;border:1px solid #2DD4BF;border-radius:18px;padding:20px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,0.45);">
+    <div id="focus-done-emoji" style="font-size:38px;margin-bottom:6px;">🎉</div>
+    <div id="focus-done-title" style="font-size:17px;font-weight:700;margin-bottom:6px;">Xong phiên tập trung!</div>
     <div id="focus-done-desc" style="font-size:13px;color:#D1D5DB;margin-bottom:16px;line-height:1.45;">
-      Thời gian thực đã kết thúc trong lúc bạn rời app.
+      Đến giờ nghỉ ngơi rồi — khung chat đã mở lại.
     </div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="completeFromOverlay()"
-        style="flex:1;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;">Hoàn tất phiên</button>
-      <button onclick="closeFocusModal()"
-        style="flex:1;background:#374151;color:#F9FAFB;border:none;border-radius:10px;padding:10px;font-size:14px;cursor:pointer;">Đóng</button>
-    </div>
+    <div id="focus-done-actions" style="display:flex;flex-direction:column;gap:8px;"></div>
   </div>
 </div>
 
 <div id="chat-toast" onclick="openChatFromToast()"
-  style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10002;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
-  <div style="width:36px;height:36px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💬</div>
+  style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10002;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
+  <div id="chat-toast-icon"
+    style="width:36px;height:36px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💬</div>
   <div style="min-width:0;flex:1;">
     <div id="chat-toast-title" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tin nhắn mới</div>
     <div id="chat-toast-body" style="font-size:12px;color:#D1D5DB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
@@ -2238,9 +2268,10 @@
 <div id="chat-modal"
   style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);align-items:flex-end;justify-content:center;">
   <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
-    <div style="background:#0F766E;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+    <div id="chat-header"
+      style="background:#0F766E;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;transition:background-color 0.25s ease;">
       <div style="min-width:0;">
-        <div style="font-weight:700;font-size:15px;">Phòng Chat 3M Focus</div>
+        <div id="chat-header-title" style="font-weight:700;font-size:15px;">Phòng Chat 3M Focus</div>
         <div id="chat-room-label" style="font-size:12px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chưa vào phòng</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -2330,8 +2361,17 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
+  // Dọn trạng thái phiên bị kẹt từ bản v1 cũ
+  if (localStorage.getItem("3m_upgrade_ver") !== "2") {
+    localStorage.removeItem("3m_timer_end");
+    localStorage.removeItem("3m_timer_break");
+    localStorage.setItem("3m_upgrade_ver", "2");
+  }
+
   // ===== Elements =====
+  const glowEl = document.getElementById("focus-transition-glow");
   const fab = document.getElementById("chat-fab");
+  const fabIcon = document.getElementById("chat-fab-icon");
   const badge = document.getElementById("chat-badge");
   const lockDot = document.getElementById("chat-lock-dot");
   const lockOverlay = document.getElementById("chat-lock-overlay");
@@ -2340,11 +2380,18 @@
   const syncText = document.getElementById("focus-sync-text");
   const syncBtn = document.getElementById("focus-sync-btn");
   const doneOverlay = document.getElementById("focus-done-overlay");
+  const doneCard = document.getElementById("focus-done-card");
+  const doneEmoji = document.getElementById("focus-done-emoji");
+  const doneTitle = document.getElementById("focus-done-title");
   const doneDesc = document.getElementById("focus-done-desc");
+  const doneActions = document.getElementById("focus-done-actions");
   const toast = document.getElementById("chat-toast");
+  const toastIcon = document.getElementById("chat-toast-icon");
   const toastTitle = document.getElementById("chat-toast-title");
   const toastBody = document.getElementById("chat-toast-body");
   const modal = document.getElementById("chat-modal");
+  const chatHeader = document.getElementById("chat-header");
+  const chatHeaderTitle = document.getElementById("chat-header-title");
   const nameInput = document.getElementById("chat-name");
   const roomInput = document.getElementById("chat-room");
   const passInput = document.getElementById("chat-pass");
@@ -2359,9 +2406,9 @@
   const chatInput = document.getElementById("chat-input");
   const chatSendBtn = document.getElementById("chat-send-btn");
 
-  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab";
+  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #focus-transition-glow";
 
-  // ===== Audio (theo nút "Âm thanh: BẬT/TẮT" có sẵn, không có tiếng tích) =====
+  // ===== Audio (đi theo nút "Âm thanh: BẬT/TẮT" có sẵn, không tiếng tích) =====
   let audioCtx = null;
   let lastChimeAt = 0;
 
@@ -2390,7 +2437,7 @@
     return (btn.textContent || "").toUpperCase().includes("BẬT");
   }
 
-  function playDoneChime() {
+  function playDoneChime(isBreakEnd = false) {
     if (!isSoundOn()) return;
     unlockAudio();
     const nowMs = Date.now();
@@ -2398,12 +2445,12 @@
     lastChimeAt = nowMs;
 
     if (navigator.vibrate) {
-      try { navigator.vibrate([220, 100, 220]); } catch {}
+      try { navigator.vibrate(isBreakEnd ? [160, 80, 160] : [220, 100, 220]); } catch {}
     }
     if (!audioCtx) return;
     const play = () => {
       if (audioCtx.state !== "running") return;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const notes = isBreakEnd ? [659.25, 783.99, 987.77] : [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, i) => {
         const t = audioCtx.currentTime + i * 0.16;
         const osc = audioCtx.createOscillator();
@@ -2425,7 +2472,7 @@
     }
   }
 
-  // ===== Kéo thả nút 💬 (nhớ vị trí trên localStorage) =====
+  // ===== Kéo thả nút nổi =====
   let suppressClick = false;
   function applySavedFabPos() {
     try {
@@ -2492,21 +2539,26 @@
     window.toggleChatBox();
   });
 
-  // ===== Theo dõi thời gian thực (endTime) & Tự khóa chat =====
+  // ===== Theo dõi thời gian thực, khóa chat & hiệu ứng chuyển chế độ =====
   let endTime = Number(localStorage.getItem("3m_timer_end") || 0) || null;
-  let currentModeIsBreak = localStorage.getItem("3m_timer_break") === "1";
+  let currentModeIsBreak = endTime ? localStorage.getItem("3m_timer_break") === "1" : false;
+  let modePickedByUser = !!endTime;
   let restoredSession = !!endTime;
   let syncBarDismissed = false;
   let lastStartClickAt = 0;
+  let lastModeSwitchAt = 0;
   let lastDomSec = null;
   let isAutoSyncing = false;
+  let isAutoSwitchingMode = false;
   let unreadCount = 0;
   let toastTimer = null;
+  let toastAction = "chat";
 
-  // Bỏ mốc cũ nếu đã quá hạn hơn 4 tiếng
   if (endTime && Date.now() - endTime > 4 * 3600 * 1000) {
     endTime = null;
     restoredSession = false;
+    modePickedByUser = false;
+    currentModeIsBreak = false;
     localStorage.removeItem("3m_timer_end");
   }
 
@@ -2523,7 +2575,7 @@
   }
 
   function findDomSeconds() {
-    let bestEl = null;
+    let bestText = null;
     let bestSize = -1;
     const nodes = document.querySelectorAll("div, span, p, h1, h2, h3");
     for (const el of nodes) {
@@ -2534,11 +2586,20 @@
         const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
         if (fs > bestSize) {
           bestSize = fs;
-          bestEl = txt;
+          bestText = txt;
         }
       }
     }
-    return bestEl ? toSeconds(bestEl) : null;
+    return bestText ? toSeconds(bestText) : null;
+  }
+
+  function findButtonByRegex(regex) {
+    for (const b of document.querySelectorAll("button")) {
+      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
+      const txt = (b.textContent || "").trim();
+      if (txt.length < 30 && regex.test(txt)) return b;
+    }
+    return null;
   }
 
   function hasPausedLabel() {
@@ -2551,33 +2612,12 @@
     return false;
   }
 
-  function findButtonByRegex(regex) {
-    for (const b of document.querySelectorAll("button")) {
-      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
-      if (regex.test((b.textContent || "").trim())) return b;
-    }
-    return null;
-  }
-
-  function detectBreakMode() {
-    const btns = Array.from(document.querySelectorAll("button")).filter(
-      b => b.offsetParent !== null && !b.closest(OWN_UI_SELECTOR)
-    );
-    const breakBtn = btns.find(b => /nghỉ\s*ngắn/i.test((b.textContent || "").trim()));
-    const focusBtns = btns.filter(b => /(pomodoro|khởi động)/i.test((b.textContent || "").trim()));
-    if (!breakBtn || focusBtns.length === 0) return currentModeIsBreak;
-
-    const isTransparent = (bg) => !bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)";
-    const bBg = getComputedStyle(breakBtn).backgroundColor;
-    const fBgs = focusBtns.map(b => getComputedStyle(b).backgroundColor);
-    if (!isTransparent(bBg) && fBgs.every(bg => bg !== bBg)) {
-      currentModeIsBreak = true;
-      localStorage.setItem("3m_timer_break", "1");
-    } else if (fBgs.some(bg => !isTransparent(bg) && bg !== bBg)) {
-      currentModeIsBreak = false;
-      localStorage.setItem("3m_timer_break", "0");
-    }
-    return currentModeIsBreak;
+  function getTimerRunState() {
+    const pauseBtn = findButtonByRegex(/^(tạm dừng|pause)$/i);
+    if (pauseBtn && !pauseBtn.disabled) return "running";
+    const startBtn = findButtonByRegex(/^(bắt đầu|tiếp tục|start)$/i);
+    if (startBtn && !startBtn.disabled) return "stopped";
+    return "unknown";
   }
 
   function isChatOpen() {
@@ -2588,13 +2628,40 @@
     return !!endTime && endTime > Date.now() && !currentModeIsBreak;
   }
 
+  function triggerGlow(kind) {
+    glowEl.classList.remove("fx-break", "fx-focus");
+    void glowEl.offsetWidth;
+    glowEl.classList.add(kind === "break" ? "fx-break" : "fx-focus");
+  }
+
+  function showToastNotice(title, body, icon = "💬", action = "chat", accent = "#0F766E") {
+    toastIcon.textContent = icon;
+    toastIcon.style.background = accent;
+    toastTitle.textContent = title;
+    toastBody.textContent = body;
+    toastAction = action;
+    toast.style.display = "flex";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3800);
+  }
+
+  function triggerModeEffect(mode, title, body) {
+    if (mode === "break") {
+      triggerGlow("break");
+      showToastNotice(title, body, "☕", "close", "#0284C7");
+    } else {
+      triggerGlow("focus");
+      showToastNotice(title, body, "🎯", "close", "#0F766E");
+    }
+  }
+
   function startTracking(sec) {
     if (!sec || sec <= 0) return;
     endTime = Date.now() + sec * 1000;
     restoredSession = false;
     syncBarDismissed = false;
     localStorage.setItem("3m_timer_end", String(endTime));
-    detectBreakMode();
+    localStorage.setItem("3m_timer_break", currentModeIsBreak ? "1" : "0");
     updateLockUI();
   }
 
@@ -2628,78 +2695,181 @@
     const locked = isChatLocked();
     lockOverlay.style.display = locked ? "flex" : "none";
     lockDot.style.display = locked ? "flex" : "none";
-    fab.style.background = locked ? "#4B5563" : "#0F766E";
     chatInput.disabled = locked;
     chatSendBtn.disabled = locked;
-    if (locked && endTime) {
+
+    if (locked) {
+      fab.style.background = "#4B5563";
+      fabIcon.textContent = "💬";
+      chatHeader.style.background = "#0F766E";
+      chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
       toast.style.display = "none";
-      lockTime.textContent = formatMMSS((endTime - Date.now()) / 1000);
+      if (endTime) lockTime.textContent = formatMMSS((endTime - Date.now()) / 1000);
+    } else if (currentModeIsBreak) {
+      fab.style.background = "#0284C7";
+      fabIcon.textContent = "☕";
+      chatHeader.style.background = "#0284C7";
+      chatHeaderTitle.textContent = "Giờ nghỉ • Chat đang mở";
+    } else {
+      fab.style.background = "#0F766E";
+      fabIcon.textContent = "💬";
+      chatHeader.style.background = "#0F766E";
+      chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
     }
     updateBadge();
   }
 
-  function showToastNotice(title, body) {
-    toastTitle.textContent = title;
-    toastBody.textContent = body;
-    toast.style.display = "flex";
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.style.display = "none"; }, 4000);
+  function showTransitionCard(finishedBreak, wasFrozen) {
+    doneActions.innerHTML = "";
+    doneOverlay.classList.remove("fx-show");
+    void doneOverlay.offsetWidth;
+
+    if (!finishedBreak) {
+      doneCard.style.borderColor = "#38BDF8";
+      doneEmoji.textContent = "🎉";
+      doneTitle.textContent = "Xong phiên tập trung!";
+      doneDesc.textContent = wasFrozen
+        ? "Phiên học đã kết thúc trong lúc bạn thoát app. Khung chat đã mở lại — chuyển sang nghỉ ngơi chút nhé!"
+        : "Làm tốt lắm! Khung chat đã mở lại — bấm dưới để chuyển sang giờ nghỉ.";
+
+      const breakBtn = document.createElement("button");
+      breakBtn.textContent = "☕ Sang Nghỉ ngắn 5p";
+      breakBtn.style.cssText = "width:100%;background:#0284C7;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
+      breakBtn.onclick = () => switchAppMode("break");
+      doneActions.appendChild(breakBtn);
+
+      if (wasFrozen) {
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = "✅ Hoàn tất phiên";
+        completeBtn.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;";
+        completeBtn.onclick = () => {
+          doneOverlay.style.display = "none";
+          const origDone = findButtonByRegex(/^hoàn tất$/i);
+          if (origDone) origDone.click();
+        };
+        doneActions.appendChild(completeBtn);
+      }
+    } else {
+      doneCard.style.borderColor = "#2DD4BF";
+      doneEmoji.textContent = "⏰";
+      doneTitle.textContent = "Hết giờ nghỉ rồi!";
+      doneDesc.textContent = "Sẵn sàng quay lại phiên tập trung mới chưa? Chat vẫn mở cho tới khi bạn bấm Bắt đầu.";
+
+      const backBtn = document.createElement("button");
+      backBtn.textContent = "🎯 Quay lại Pomodoro 25p";
+      backBtn.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
+      backBtn.onclick = () => switchAppMode("focus");
+      doneActions.appendChild(backBtn);
+    }
+
+    const closeBtn = document.createElement("button");
+    closeBtn.textContent = "Đóng";
+    closeBtn.style.cssText = "width:100%;background:#374151;color:#F9FAFB;border:none;border-radius:10px;padding:9px;font-size:13px;cursor:pointer;";
+    closeBtn.onclick = () => { doneOverlay.style.display = "none"; };
+    doneActions.appendChild(closeBtn);
+
+    doneOverlay.style.display = "flex";
+    doneOverlay.classList.add("fx-show");
+  }
+
+  function switchAppMode(target) {
+    doneOverlay.style.display = "none";
+    const isBreak = target === "break";
+    const targetBtn = isBreak
+      ? findButtonByRegex(/nghỉ\s*ngắn/i)
+      : findButtonByRegex(/pomodoro/i);
+
+    isAutoSwitchingMode = true;
+    lastModeSwitchAt = Date.now();
+    currentModeIsBreak = isBreak;
+    modePickedByUser = true;
+    localStorage.setItem("3m_timer_break", isBreak ? "1" : "0");
+    stopTracking();
+
+    if (targetBtn) targetBtn.click();
+    setTimeout(() => {
+      isAutoSwitchingMode = false;
+      lastDomSec = findDomSeconds();
+    }, 300);
+
+    if (isBreak) {
+      triggerModeEffect("break", "☕ Nghỉ ngắn 5p", "Chat đang mở — bấm Bắt đầu nếu muốn đếm giờ nghỉ.");
+    } else {
+      triggerModeEffect("focus", "🎯 Sẵn sàng Pomodoro 25p", "Chat chỉ khóa khi bạn bấm Bắt đầu.");
+    }
+    updateLockUI();
   }
 
   function handleSessionFinished(wasFrozen) {
-    playDoneChime();
+    const finishedBreak = currentModeIsBreak;
+    playDoneChime(finishedBreak);
+    triggerGlow(finishedBreak ? "focus" : "break");
     stopTracking();
-    if (wasFrozen) {
-      doneDesc.textContent = "Thời gian thực đã kết thúc trong lúc bạn thoát app hoặc khóa màn hình. Chat đã được mở lại.";
-      doneOverlay.style.display = "flex";
-    } else {
-      showToastNotice("🎉 Hết giờ rồi!", "Khung chat đã mở — nghỉ ngơi chút nhé.");
-    }
+    showTransitionCard(finishedBreak, wasFrozen);
   }
 
-  // Theo dõi các nút bấm trên giao diện gốc của 3M Focus
+  // ===== Bắt sự kiện trên giao diện gốc của 3M Focus =====
   document.addEventListener("click", (e) => {
-    if (isAutoSyncing) return;
+    if (isAutoSyncing || isAutoSwitchingMode) return;
     const btn = e.target.closest("button");
     if (!btn || btn.closest(OWN_UI_SELECTOR)) return;
     const txt = (btn.textContent || "").trim();
+    if (txt.length >= 30) return;
 
     if (/nghỉ\s*ngắn/i.test(txt)) {
+      lastModeSwitchAt = Date.now();
       currentModeIsBreak = true;
+      modePickedByUser = true;
       localStorage.setItem("3m_timer_break", "1");
-      if (endTime) stopTracking();
-      updateLockUI();
+      stopTracking();
+      setTimeout(() => { lastDomSec = findDomSeconds(); }, 200);
+      triggerModeEffect("break", "☕ Đã sang Nghỉ ngắn 5p", "Chat đang mở — nghỉ ngơi thoải mái nhé.");
       return;
     }
+
     if (/(pomodoro|khởi động)/i.test(txt)) {
+      lastModeSwitchAt = Date.now();
       currentModeIsBreak = false;
+      modePickedByUser = true;
       localStorage.setItem("3m_timer_break", "0");
-      if (endTime) stopTracking();
-      updateLockUI();
+      stopTracking();
+      setTimeout(() => { lastDomSec = findDomSeconds(); }, 200);
+      triggerModeEffect("focus", "🎯 Đã chọn chế độ tập trung", "Chat chưa khóa — bấm Bắt đầu mới khóa.");
       return;
     }
+
     if (txt.includes("Âm thanh:")) {
       unlockAudio();
       return;
     }
-    if (/^(bắt đầu|tiếp tục)$/i.test(txt)) {
+
+    if (/^(bắt đầu|tiếp tục|start)$/i.test(txt)) {
       lastStartClickAt = Date.now();
       unlockAudio();
       setTimeout(() => {
-        detectBreakMode();
         const sec = findDomSeconds();
-        if (sec && sec > 0) startTracking(sec);
-      }, 150);
+        if (sec && sec > 0) {
+          startTracking(sec);
+          if (!currentModeIsBreak) {
+            triggerGlow("focus");
+          }
+        }
+      }, 180);
       return;
     }
-    if (/^(tạm dừng|đặt lại|hoàn tất)$/i.test(txt)) {
+
+    if (/^(tạm dừng|đặt lại|hoàn tất|pause)$/i.test(txt)) {
       stopTracking();
+      setTimeout(() => { lastDomSec = findDomSeconds(); }, 180);
       return;
     }
+
+    // Chỉ cập nhật endTime nếu người dùng đang chạy phiên (endTime !== null)
     if (/^[-−+][15]$/.test(txt) && endTime) {
       setTimeout(() => {
         const sec = findDomSeconds();
         if (sec && sec > 0) startTracking(sec);
+        lastDomSec = sec;
       }, 150);
     }
   });
@@ -2713,18 +2883,8 @@
     stopTracking();
   };
 
-  window.closeFocusModal = () => {
-    doneOverlay.style.display = "none";
-  };
-
-  window.completeFromOverlay = () => {
-    doneOverlay.style.display = "none";
-    const doneBtn = findButtonByRegex(/^hoàn tất$/i);
-    if (doneBtn) doneBtn.click();
-  };
-
   window.pauseAndUnlockChat = () => {
-    const pauseBtn = findButtonByRegex(/^tạm dừng$/i);
+    const pauseBtn = findButtonByRegex(/^(tạm dừng|pause)$/i);
     if (pauseBtn) pauseBtn.click();
     stopTracking();
   };
@@ -2772,17 +2932,22 @@
   };
 
   function checkRealTime() {
-    if (isAutoSyncing) return;
+    if (isAutoSyncing || isAutoSwitchingMode) return;
     const domSec = findDomSeconds();
+    const runState = getTimerRunState();
 
-    // Nhận diện tự động nếu đồng hồ bắt đầu chạy hoặc bị chạm 00:00 / nhảy về mức mới
+    // Nhận diện hết giờ HOẶC bắt đầu đếm tự động (chỉ khi giảm đúng 1–2 giây, tuyệt đối không bắt cú nhảy 25:00 -> 05:00)
     if (domSec !== null && lastDomSec !== null && domSec !== lastDomSec) {
-      if ((domSec === 0 && lastDomSec > 0) || (lastDomSec === 1 && domSec > 1 && endTime)) {
+      const drop = lastDomSec - domSec;
+      const recentlySwitched = Date.now() - lastModeSwitchAt < 1200;
+
+      if (endTime && !recentlySwitched && ((domSec === 0 && lastDomSec > 0) || (lastDomSec === 1 && domSec > 1))) {
         lastDomSec = domSec;
         handleSessionFinished(false);
         return;
       }
-      if (domSec < lastDomSec && !endTime) {
+
+      if (!endTime && !recentlySwitched && (drop === 1 || drop === 2) && runState !== "stopped" && !hasPausedLabel()) {
         startTracking(domSec);
       }
     }
@@ -2793,8 +2958,8 @@
       return;
     }
 
-    // Tự dừng nếu phát hiện trạng thái gốc đang tạm dừng (trừ phiên khôi phục sau reload)
-    if (!restoredSession && domSec !== null && Date.now() - lastStartClickAt > 1200 && hasPausedLabel()) {
+    // Nếu đồng hồ gốc đã dừng/tạm dừng (không phải phiên khôi phục sau reload) thì mở khóa ngay
+    if (!restoredSession && Date.now() - lastStartClickAt > 1200 && (hasPausedLabel() || runState === "stopped")) {
       stopTracking();
       return;
     }
@@ -2881,7 +3046,7 @@
     if (isChatLocked()) return;
     const sender = data.name || "Ẩn danh";
     const text = data.text || "";
-    showToastNotice(`${sender} (${joinedRoom || currentRoom})`, text);
+    showToastNotice(`${sender} (${joinedRoom || currentRoom})`, text, "💬", "chat", currentModeIsBreak ? "#0284C7" : "#0F766E");
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
       new Notification(`3M Focus • ${sender}`, { body: text, icon: "icon.jpg.JPEG" });
     }
@@ -2907,7 +3072,7 @@
 
   window.openChatFromToast = () => {
     toast.style.display = "none";
-    if (!isChatOpen()) window.toggleChatBox();
+    if (toastAction === "chat" && !isChatOpen()) window.toggleChatBox();
   };
 
   window.toggleMemberPanel = () => {
@@ -3155,5 +3320,5 @@
     chatInput.value = "";
   });
 </script>
-<!-- === /3M Focus Unified Upgrade === -->
+<!-- === /3M Focus Unified Upgrade v2 === -->
 </html>
