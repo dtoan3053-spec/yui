@@ -2182,7 +2182,7 @@
     });
   </script>
 </body>
-  <!-- === 3M Focus Unified Upgrade v3 (Sliding Mode Anim + Lock) === -->
+  <!-- === 3M Focus Unified Upgrade v5 (Instant Hide + Feedback + Full Guide + Chat) === -->
 <style id="3m-upgrade-styles">
   @keyframes tmGlowBreak {
     0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(56, 189, 248, 0); }
@@ -2217,15 +2217,16 @@
     60% { transform: translateX(-4px); }
     80% { transform: translateX(3px); }
   }
+
   #focus-transition-glow.fx-break { animation: tmGlowBreak 1.8s ease-out forwards; }
   #focus-transition-glow.fx-focus { animation: tmGlowFocus 1.3s ease-out forwards; }
   #focus-transition-glow.fx-warmup { animation: tmGlowWarmup 1.3s ease-out forwards; }
-  #focus-done-overlay.fx-show #focus-done-card {
-    animation: tmPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  #focus-done-overlay.fx-show #focus-done-card,
+  #tm-guide-modal.fx-show #tm-guide-card {
+    animation: tmPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  #chat-fab { transition: background-color 0.25s ease, transform 0.2s ease; }
 
-  /* Hoạt ảnh & khóa cho thanh chuyển chế độ */
+  /* Thanh chuyển chế độ */
   [data-tm-mode-bar="1"] {
     position: relative !important;
     overflow: visible !important;
@@ -2240,12 +2241,8 @@
     border-color: transparent !important;
     transition: color 0.25s ease, opacity 0.25s ease, filter 0.25s ease !important;
   }
-  [data-tm-mode-btn="1"].tm-pop {
-    animation: tmBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  [data-tm-mode-btn="1"].tm-shake {
-    animation: tmShake 0.36s ease;
-  }
+  [data-tm-mode-btn="1"].tm-pop { animation: tmBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-tm-mode-btn="1"].tm-shake { animation: tmShake 0.36s ease; }
   [data-tm-mode-bar="1"][data-tm-locked="1"] [data-tm-mode-btn="1"][data-tm-mode-active="0"] {
     opacity: 0.35 !important;
     filter: grayscale(0.45);
@@ -2259,7 +2256,6 @@
     pointer-events: none;
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.2px;
     padding: 2px 8px;
     border-radius: 999px;
     font-family: system-ui, -apple-system, sans-serif;
@@ -2272,24 +2268,169 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+
+  /* Ẩn tức khắc các phần dự án cũ */
+  [data-tm-hidden="1"] { display: none !important; }
+
+  /* Khung lưu phản hồi */
+  #tm-saved-feedback-box {
+    margin: 14px 0 88px 0;
+    padding: 16px;
+    border-radius: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    color: #111827;
+  }
+  #tm-saved-feedback-box.tm-dark {
+    border-color: #334155;
+    background: #1E293B;
+    color: #F8FAFC;
+  }
+
+  /* Nút Hướng dẫn nổi */
+  #tm-guide-fab {
+    position: fixed;
+    right: 12px;
+    top: calc(40vh + 56px);
+    z-index: 9995;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 2px solid rgba(45, 212, 191, 0.55);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    font-size: 19px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  /* Thẻ từng mục trong Hướng dẫn */
+  .tm-g-item {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    margin-bottom: 10px;
+  }
+  .tm-dark-modal .tm-g-item {
+    border-color: #334155;
+    background: #0F172A;
+  }
+  .tm-g-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tm-g-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .tm-g-list li { margin-bottom: 4px; }
 </style>
 
 <div id="focus-transition-glow"
   style="pointer-events:none;position:fixed;inset:0;z-index:9994;opacity:0;"></div>
 
+<!-- Nút Chat nổi -->
 <button id="chat-fab" aria-label="Mở chat"
   style="position:fixed;right:12px;top:40vh;z-index:9995;width:46px;height:46px;border-radius:50%;background:#0F766E;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,0.3);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;">
   <span id="chat-fab-icon">💬</span>
   <span id="chat-badge"
-    style="display:none;position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);">
-    0
-  </span>
+    style="display:none;position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);">0</span>
   <span id="chat-lock-dot"
-    style="display:none;position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:#F59E0B;color:#111827;font-size:10px;font-weight:700;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.3);">
-    🔒
-  </span>
+    style="display:none;position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:#F59E0B;color:#111827;font-size:10px;font-weight:700;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.3);">🔒</span>
 </button>
 
+<!-- Nút Hướng dẫn nổi -->
+<button id="tm-guide-fab" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">❓</button>
+
+<!-- Cửa sổ Hướng dẫn sử dụng đầy đủ -->
+<div id="tm-guide-modal"
+  style="display:none;position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,0.58);align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,sans-serif;">
+  <div id="tm-guide-card"
+    style="width:100%;max-width:480px;max-height:85vh;background:#FFFFFF;color:#111827;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 30px rgba(0,0,0,0.35);">
+    <div style="background:#0F766E;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">📖 Hướng dẫn sử dụng 3M Focus</div>
+        <div style="font-size:12px;opacity:0.9;">Cách dùng tất cả tính năng trong app</div>
+      </div>
+      <button id="tm-guide-close" type="button"
+        style="background:rgba(255,255,255,0.22);border:none;color:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;">Đóng</button>
+    </div>
+
+    <div id="tm-guide-body" style="padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;">
+      <div class="tm-g-item">
+        <div class="tm-g-title">⏱️ 1. Đồng hồ tập trung (3 chế độ)</div>
+        <ul class="tm-g-list">
+          <li><b>Khởi động (5 phút):</b> Dành cho lúc ngại bắt đầu, chỉ làm bước dễ nhất để vào nhịp.</li>
+          <li><b>Pomodoro (25 phút):</b> Phiên học tập trung chính. Bạn có thể bấm <b>+1 / +5 / -1 / -5</b> để chỉnh thời gian trước khi chạy.</li>
+          <li><b>Nghỉ ngắn (5 phút):</b> Nghỉ mắt, uống nước sau mỗi phiên học.</li>
+          <li><b>Khóa chuyển chế độ:</b> Khi đồng hồ đang chạy sẽ hiện nhãn <b>🔒 Đang chạy</b>. Muốn đổi chế độ khác, hãy bấm <b>Tạm dừng</b> hoặc <b>Đặt lại</b> trước.</li>
+          <li><b>Chống lệch giờ khi thoát app:</b> App tự nhớ giờ kết thúc thật. Nếu quay lại bị lệch giờ, thanh thông báo ở trên sẽ hiện <b>Giờ thật còn...</b> và nút <b>Đồng bộ</b>.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">🔔 2. Âm thanh &amp; thông báo hết giờ</div>
+        <ul class="tm-g-list">
+          <li>Bấm nút <b>Âm thanh: BẬT/TẮT</b> ngay trong app để bật hoặc tắt chuông báo kết thúc phiên.</li>
+          <li>Khi hết giờ, màn hình phát hiệu ứng sáng, rung nhẹ (nếu thiết bị hỗ trợ), phát chuông và mở thẻ gợi ý chuyển sang <b>Nghỉ ngắn 5p</b> hoặc quay lại <b>Pomodoro 25p</b>.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">💬 3. Phòng chat nhóm Real-time</div>
+        <ul class="tm-g-list">
+          <li>Bấm nút <b>💬</b> nổi (có thể <b>kéo thả</b> đi chỗ khác cho khỏi vướng tay).</li>
+          <li>Nhập <b>Tên của bạn</b>, <b>Mã phòng</b> (vd: <code>nhom4</code>) và <b>Mật khẩu</b> (để trống nếu muốn phòng mở) rồi bấm <b>Vào</b>.</li>
+          <li><b>Nhóm trưởng 👑:</b> Người tạo phòng đầu tiên sẽ là nhóm trưởng, có thể bấm <b>👥 TV</b> để xem thành viên, <b>Kick</b> người khác hoặc <b>Xóa nhóm</b>.</li>
+          <li><b>Khóa chat tự động:</b> Khi đang đếm ngược học (<b>Khởi động</b> hoặc <b>Pomodoro</b>), chat sẽ tự khóa 🔒 để tránh phân tâm. Tin nhắn mới vẫn được giữ lại và hiện số chấm đỏ. Hết giờ, bấm <b>Tạm dừng</b>, hoặc sang <b>Nghỉ ngắn</b> thì chat tự mở.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">📝 4. Phản hồi dùng thử &amp; lưu dữ liệu</div>
+        <ul class="tm-g-list">
+          <li>Vào mục <b>Phản hồi dùng thử</b>, điền tên (hoặc để ẩn danh), chọn mức đánh giá sao rồi ghi cảm nhận và bấm <b>Gửi &amp; lưu phản hồi</b>.</li>
+          <li>Tất cả phản hồi đều hiện ngay ở khung <b>📋 Phản hồi người dùng đã lưu</b> bên dưới (đồng bộ trực tuyến qua Firebase nếu đã bật Rules, hoặc lưu dự phòng trên máy).</li>
+          <li>Bấm <b>Sao chép</b> để copy toàn bộ phản hồi gửi vào báo cáo, hoặc <b>Tải CSV</b> để mở bằng Excel / Google Trang tính.</li>
+          <li>Bạn có thể bấm dấu <b>×</b> để xóa phản hồi do chính thiết bị của bạn gửi.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">📱 5. Mẹo dùng mượt trên điện thoại</div>
+        <ul class="tm-g-list">
+          <li>Trên iPhone Safari: bấm nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b> để mở app toàn màn hình như ứng dụng thật.</li>
+          <li>Dùng nút đổi giao diện <b>Sáng / Tối</b> (nếu có trong app) — khung phản hồi và hướng dẫn sẽ tự đổi màu theo.</li>
+          <li>Nếu chưa thấy bản cập nhật mới, hãy tải lại trang hoặc thêm <code>?v=số_mới</code> vào cuối đường dẫn.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="padding:10px 14px;border-top:1px solid rgba(148,163,184,0.3);display:flex;gap:8px;flex-shrink:0;">
+      <button id="tm-guide-ok" type="button"
+        style="flex:1;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;">Đã hiểu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Thanh đồng bộ thời gian thực -->
 <div id="focus-sync-bar"
   style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9990;width:calc(100% - 20px);max-width:440px;background:#111827;color:#F9FAFB;border:1px solid #0F766E;border-radius:12px;padding:8px 10px;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;align-items:center;justify-content:space-between;gap:8px;">
   <div id="focus-sync-text" style="font-size:12px;line-height:1.35;min-width:0;flex:1;">⏱️ Giờ thật còn --:--</div>
@@ -2303,6 +2444,7 @@
   </div>
 </div>
 
+<!-- Thông báo hết phiên -->
 <div id="focus-done-overlay"
   style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;">
   <div id="focus-done-card"
@@ -2316,8 +2458,9 @@
   </div>
 </div>
 
+<!-- Toast -->
 <div id="chat-toast" onclick="openChatFromToast()"
-  style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10002;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
+  style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10004;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
   <div id="chat-toast-icon"
     style="width:36px;height:36px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💬</div>
   <div style="min-width:0;flex:1;">
@@ -2326,6 +2469,7 @@
   </div>
 </div>
 
+<!-- Hộp Chat -->
 <div id="chat-modal"
   style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);align-items:flex-end;justify-content:center;">
   <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
@@ -2364,9 +2508,7 @@
         <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:6px;">Danh sách thành viên</div>
         <div id="chat-member-list" style="display:flex;flex-direction:column;gap:6px;"></div>
         <button id="chat-delete-room-btn"
-          style="display:none;margin-top:10px;width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:600;cursor:pointer;">
-          🗑️ Xóa nhóm này
-        </button>
+          style="display:none;margin-top:10px;width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:600;cursor:pointer;">🗑️ Xóa nhóm này</button>
       </div>
 
       <div id="chat-messages"
@@ -2422,11 +2564,16 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  // Dọn trạng thái phiên cũ khi nâng lên v3
-  if (localStorage.getItem("3m_upgrade_ver") !== "3") {
+  if (localStorage.getItem("3m_upgrade_ver") !== "5") {
     localStorage.removeItem("3m_timer_end");
     localStorage.removeItem("3m_timer_break");
-    localStorage.setItem("3m_upgrade_ver", "3");
+    localStorage.setItem("3m_upgrade_ver", "5");
+  }
+
+  let myUid = localStorage.getItem("3m_chat_uid");
+  if (!myUid) {
+    myUid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("3m_chat_uid", myUid);
   }
 
   // ===== Elements =====
@@ -2435,6 +2582,11 @@
   const fabIcon = document.getElementById("chat-fab-icon");
   const badge = document.getElementById("chat-badge");
   const lockDot = document.getElementById("chat-lock-dot");
+  const guideFab = document.getElementById("tm-guide-fab");
+  const guideModal = document.getElementById("tm-guide-modal");
+  const guideCard = document.getElementById("tm-guide-card");
+  const guideClose = document.getElementById("tm-guide-close");
+  const guideOk = document.getElementById("tm-guide-ok");
   const lockOverlay = document.getElementById("chat-lock-overlay");
   const lockTime = document.getElementById("chat-lock-time");
   const syncBar = document.getElementById("focus-sync-bar");
@@ -2467,88 +2619,70 @@
   const chatInput = document.getElementById("chat-input");
   const chatSendBtn = document.getElementById("chat-send-btn");
 
-  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #focus-transition-glow, #tm-mode-pill, #tm-mode-lock-badge";
+  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #tm-guide-fab, #tm-guide-modal, #focus-transition-glow, #tm-mode-pill, #tm-mode-lock-badge, #tm-saved-feedback-box";
+  const HIDE_KEY_RE = /mục tiêu smart dự án da02|khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi|số liệu khảo sát đầu vào|đối tượng khảo sát\s*\(\s*n\s*=\s*\d+\s*\)|nguyên nhân gây trì hoãn\s*\(\s*n\s*=\s*\d+\s*\)/i;
 
-  // ===== Audio (đi theo nút "Âm thanh: BẬT/TẮT" có sẵn, không tiếng tích) =====
-  let audioCtx = null;
-  let lastChimeAt = 0;
-
-  function unlockAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+  function parseRgb(str) {
+    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+    if (!m) return null;
+    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
   }
-  document.addEventListener("touchstart", unlockAudio, { passive: true, once: true });
-  document.addEventListener("click", unlockAudio, { passive: true, once: true });
-
-  function findSoundButton() {
-    for (const b of document.querySelectorAll("button")) {
-      if ((b.textContent || "").includes("Âm thanh:")) return b;
+  function getEffectiveBgLum(el) {
+    let cur = el;
+    while (cur && cur !== document.documentElement) {
+      const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
+      if (rgb && rgb.a > 0.2) return (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+      cur = cur.parentElement;
     }
-    return null;
+    const bodyRgb = parseRgb(getComputedStyle(document.body).backgroundColor);
+    return (bodyRgb && bodyRgb.a > 0.2)
+      ? (0.2126 * bodyRgb.r + 0.7152 * bodyRgb.g + 0.0722 * bodyRgb.b) / 255
+      : 0.1;
   }
 
-  function isSoundOn() {
-    const btn = findSoundButton();
-    if (!btn) return true;
-    return (btn.textContent || "").toUpperCase().includes("BẬT");
+  // ===== Mở/đóng Hướng dẫn =====
+  function openGuide() {
+    const isDark = getEffectiveBgLum(document.body) < 0.5;
+    guideModal.classList.toggle("tm-dark-modal", isDark);
+    guideCard.style.background = isDark ? "#1E293B" : "#FFFFFF";
+    guideCard.style.color = isDark ? "#F8FAFC" : "#111827";
+    guideModal.classList.remove("fx-show");
+    guideModal.style.display = "flex";
+    void guideModal.offsetWidth;
+    guideModal.classList.add("fx-show");
   }
+  function closeGuide() { guideModal.style.display = "none"; }
+  window.openGuideModal = openGuide;
 
-  function playDoneChime(isBreakEnd = false) {
-    if (!isSoundOn()) return;
-    unlockAudio();
-    const nowMs = Date.now();
-    if (nowMs - lastChimeAt < 2500) return;
-    lastChimeAt = nowMs;
+  guideFab.addEventListener("click", openGuide);
+  guideClose.addEventListener("click", closeGuide);
+  guideOk.addEventListener("click", closeGuide);
+  guideModal.addEventListener("click", (e) => { if (e.target === guideModal) closeGuide(); });
 
-    if (navigator.vibrate) {
-      try { navigator.vibrate(isBreakEnd ? [160, 80, 160] : [220, 100, 220]); } catch {}
-    }
-    if (!audioCtx) return;
-    const play = () => {
-      if (audioCtx.state !== "running") return;
-      const notes = isBreakEnd ? [659.25, 783.99, 987.77] : [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => {
-        const t = audioCtx.currentTime + i * 0.16;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.22, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(t);
-        osc.stop(t + 0.56);
-      });
-    };
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().then(play).catch(() => {});
-    } else {
-      play();
-    }
-  }
-
-  // ===== Kéo thả nút nổi =====
+  // ===== Kéo thả nút Chat nổi & bám theo nút Hướng dẫn =====
   let suppressClick = false;
+  function syncGuideFabPos() {
+    const r = fab.getBoundingClientRect();
+    const gTop = r.bottom + 10 < window.innerHeight - 64 ? r.bottom + 10 : Math.max(50, r.top - 56);
+    guideFab.style.left = r.left + "px";
+    guideFab.style.top = gTop + "px";
+    guideFab.style.right = "auto";
+    guideFab.style.bottom = "auto";
+  }
   function applySavedFabPos() {
     try {
       const raw = localStorage.getItem("3m_fab_pos");
-      if (!raw) return;
-      const pos = JSON.parse(raw);
-      const maxX = Math.max(8, window.innerWidth - 54);
-      const maxY = Math.max(60, window.innerHeight - 100);
-      const x = Math.min(Math.max(8, pos.x), maxX);
-      const y = Math.min(Math.max(50, pos.y), maxY);
-      fab.style.left = x + "px";
-      fab.style.top = y + "px";
-      fab.style.right = "auto";
-      fab.style.bottom = "auto";
+      if (raw) {
+        const pos = JSON.parse(raw);
+        const maxX = Math.max(8, window.innerWidth - 54);
+        const maxY = Math.max(60, window.innerHeight - 110);
+        fab.style.left = Math.min(Math.max(8, pos.x), maxX) + "px";
+        fab.style.top = Math.min(Math.max(50, pos.y), maxY) + "px";
+        fab.style.right = "auto";
+        fab.style.bottom = "auto";
+      }
     } catch {}
+    syncGuideFabPos();
   }
   applySavedFabPos();
   window.addEventListener("resize", applySavedFabPos);
@@ -2556,32 +2690,23 @@
   let dragging = false, moved = false, startX = 0, startY = 0, originX = 0, originY = 0;
   fab.addEventListener("pointerdown", (e) => {
     const r = fab.getBoundingClientRect();
-    dragging = true;
-    moved = false;
-    startX = e.clientX;
-    startY = e.clientY;
-    originX = r.left;
-    originY = r.top;
+    dragging = true; moved = false;
+    startX = e.clientX; startY = e.clientY;
+    originX = r.left; originY = r.top;
     fab.style.cursor = "grabbing";
     try { fab.setPointerCapture(e.pointerId); } catch {}
   });
-
   fab.addEventListener("pointermove", (e) => {
     if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
     if (!moved && Math.hypot(dx, dy) > 8) moved = true;
     if (!moved) return;
-    const maxX = Math.max(8, window.innerWidth - 54);
-    const maxY = Math.max(50, window.innerHeight - 96);
-    const x = Math.min(Math.max(8, originX + dx), maxX);
-    const y = Math.min(Math.max(50, originY + dy), maxY);
-    fab.style.left = x + "px";
-    fab.style.top = y + "px";
+    fab.style.left = Math.min(Math.max(8, originX + dx), Math.max(8, window.innerWidth - 54)) + "px";
+    fab.style.top = Math.min(Math.max(50, originY + dy), Math.max(50, window.innerHeight - 110)) + "px";
     fab.style.right = "auto";
     fab.style.bottom = "auto";
+    syncGuideFabPos();
   });
-
   function endDrag() {
     if (!dragging) return;
     dragging = false;
@@ -2595,410 +2720,56 @@
   }
   fab.addEventListener("pointerup", endDrag);
   fab.addEventListener("pointercancel", endDrag);
-  fab.addEventListener("click", () => {
-    if (suppressClick) return;
-    window.toggleChatBox();
-  });
+  fab.addEventListener("click", () => { if (!suppressClick) window.toggleChatBox(); });
 
-  // ===== State theo dõi thời gian thực =====
-  let endTime = Number(localStorage.getItem("3m_timer_end") || 0) || null;
-  let currentModeIsBreak = endTime ? localStorage.getItem("3m_timer_break") === "1" : false;
-  let activeModeKey = currentModeIsBreak ? "break" : "pomodoro";
-  let modeDetectedOnce = !!endTime;
-  let restoredSession = !!endTime;
-  let syncBarDismissed = false;
-  let lastStartClickAt = 0;
-  let lastModeSwitchAt = 0;
-  let lastDomSec = null;
-  let isAutoSyncing = false;
-  let isAutoSwitchingMode = false;
-  let unreadCount = 0;
-  let toastTimer = null;
-  let toastAction = "chat";
-
-  if (endTime && Date.now() - endTime > 4 * 3600 * 1000) {
-    endTime = null;
-    restoredSession = false;
-    currentModeIsBreak = false;
-    activeModeKey = "pomodoro";
-    modeDetectedOnce = false;
-    localStorage.removeItem("3m_timer_end");
+  // ===== Audio =====
+  let audioCtx = null, lastChimeAt = 0;
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
   }
+  document.addEventListener("touchstart", unlockAudio, { passive: true, once: true });
+  document.addEventListener("click", unlockAudio, { passive: true, once: true });
 
-  // ===== Thanh chuyển chế độ: hoạt ảnh trượt + khóa khi đang chạy =====
-  let modeBarEl = null;
-  let modePillEl = null;
-  let modeLockBadgeEl = null;
-  let modeBtns = {};
-  let lastPillAnimAt = 0;
-  let lastPillX = -1;
-  let lastPillW = -1;
-  let lastPillKey = "";
-  let lastPillDark = null;
-
-  function getModeKeyFromText(txt) {
-    const clean = (txt || "").trim();
-    if (clean.length >= 30) return null;
-    if (/nghỉ\s*ngắn/i.test(clean)) return "break";
-    if (/khởi\s*động/i.test(clean)) return "warmup";
-    if (/pomodoro/i.test(clean)) return "pomodoro";
-    return null;
-  }
-
-  function parseRgb(str) {
-    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
-    if (!m) return null;
-    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
-  }
-
-  function getEffectiveBgLum(el) {
-    let cur = el;
-    while (cur && cur !== document.documentElement) {
-      const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
-      if (rgb && rgb.a > 0.2) {
-        return (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+  function isSoundOn() {
+    for (const b of document.querySelectorAll("button")) {
+      if (b.closest(OWN_UI_SELECTOR)) continue;
+      if ((b.textContent || "").includes("Âm thanh:")) {
+        return (b.textContent || "").toUpperCase().includes("BẬT");
       }
-      cur = cur.parentElement;
     }
-    const bodyRgb = parseRgb(getComputedStyle(document.body).backgroundColor);
-    if (bodyRgb && bodyRgb.a > 0.2) {
-      return (0.2126 * bodyRgb.r + 0.7152 * bodyRgb.g + 0.0722 * bodyRgb.b) / 255;
-    }
-    return 0.1;
+    return true;
   }
-
-  function getPalette(key, isDark) {
-    if (isDark) {
-      if (key === "warmup") {
-        return {
-          bg: "rgba(245, 158, 11, 0.16)",
-          border: "rgba(251, 191, 36, 0.36)",
-          text: "#FBBF24",
-          restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
-          glow: "0 0 18px rgba(245, 158, 11, 0.32)"
-        };
-      }
-      if (key === "break") {
-        return {
-          bg: "rgba(56, 189, 248, 0.16)",
-          border: "rgba(56, 189, 248, 0.38)",
-          text: "#38BDF8",
-          restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
-          glow: "0 0 18px rgba(56, 189, 248, 0.34)"
-        };
-      }
-      return {
-        bg: "rgba(45, 212, 191, 0.15)",
-        border: "rgba(45, 212, 191, 0.36)",
-        text: "#2DD4BF",
-        restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
-        glow: "0 0 18px rgba(45, 212, 191, 0.32)"
-      };
-    }
-    if (key === "warmup") {
-      return {
-        bg: "#FEF3C7",
-        border: "rgba(217, 119, 6, 0.35)",
-        text: "#B45309",
-        restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
-        glow: "0 0 14px rgba(245, 158, 11, 0.28)"
-      };
-    }
-    if (key === "break") {
-      return {
-        bg: "#E0F2FE",
-        border: "rgba(2, 132, 199, 0.32)",
-        text: "#0369A1",
-        restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
-        glow: "0 0 14px rgba(56, 189, 248, 0.3)"
-      };
-    }
-    return {
-      bg: "#CCFBF1",
-      border: "rgba(15, 118, 110, 0.28)",
-      text: "#0F766E",
-      restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
-      glow: "0 0 14px rgba(20, 184, 166, 0.26)"
+  function playDoneChime(isBreakEnd = false) {
+    if (!isSoundOn()) return;
+    unlockAudio();
+    if (Date.now() - lastChimeAt < 2500) return;
+    lastChimeAt = Date.now();
+    if (navigator.vibrate) { try { navigator.vibrate(isBreakEnd ? [160, 80, 160] : [220, 100, 220]); } catch {} }
+    if (!audioCtx) return;
+    const play = () => {
+      if (audioCtx.state !== "running") return;
+      const notes = isBreakEnd ? [659.25, 783.99, 987.77] : [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const t = audioCtx.currentTime + i * 0.16;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.56);
+      });
     };
+    if (audioCtx.state === "suspended") audioCtx.resume().then(play).catch(() => {});
+    else play();
   }
 
-  function detectInitialMode(btnsMap) {
-    const entries = Object.entries(btnsMap);
-    // 1. Ưu tiên nút có màu nền khác biệt (như Pomodoro 25p trong ảnh)
-    const bgs = entries.map(([k, el]) => [k, getComputedStyle(el).backgroundColor]);
-    for (const [k, bg] of bgs) {
-      const rgb = parseRgb(bg);
-      const isOtherAllDiff = bgs.every(([ok, obg]) => ok === k || obg !== bg);
-      if (rgb && rgb.a > 0.04 && isOtherAllDiff) return k;
-    }
-    // 2. Dự phòng: nút có độ bão hòa màu chữ cao hơn (chữ xanh ngọc nổi trên nền xám)
-    let bestKey = "pomodoro";
-    let bestChroma = -1;
-    for (const [k, el] of entries) {
-      const rgb = parseRgb(getComputedStyle(el).color);
-      if (!rgb) continue;
-      const chroma = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
-      if (chroma > bestChroma) {
-        bestChroma = chroma;
-        bestKey = k;
-      }
-    }
-    return bestKey;
-  }
-
-  function isModeSwitchLocked() {
-    return !!endTime && endTime > Date.now();
-  }
-
-  function findModeBar() {
-    const found = {};
-    for (const b of document.querySelectorAll("button")) {
-      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
-      const key = getModeKeyFromText(b.textContent);
-      if (key && !found[key]) found[key] = b;
-    }
-    if (!found.warmup || !found.pomodoro || !found.break) return null;
-
-    // Tìm khung chứa chung của cả 3 nút (cùng cấp hoặc cách 1 cấp)
-    const parents = [found.pomodoro.parentElement, found.pomodoro.parentElement?.parentElement].filter(Boolean);
-    for (const p of parents) {
-      if (p.contains(found.warmup) && p.contains(found.break)) {
-        return { container: p, btns: found };
-      }
-    }
-    return null;
-  }
-
-  function positionModePill(animate = false) {
-    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null) return;
-    const activeBtn = modeBtns[activeModeKey];
-    if (!activeBtn) return;
-
-    const cRect = modeBarEl.getBoundingClientRect();
-    const bRect = activeBtn.getBoundingClientRect();
-    if (bRect.width === 0 || bRect.height === 0) return;
-
-    const x = bRect.left - cRect.left - modeBarEl.clientLeft;
-    const y = bRect.top - cRect.top - modeBarEl.clientTop;
-    const w = bRect.width;
-    const h = bRect.height;
-    const isDark = getEffectiveBgLum(modeBarEl) < 0.5;
-    const pal = getPalette(activeModeKey, isDark);
-
-    if (modeLockBadgeEl) {
-      if (isDark) {
-        modeLockBadgeEl.style.background = "#1F2937";
-        modeLockBadgeEl.style.color = "#FBBF24";
-        modeLockBadgeEl.style.border = "1px solid rgba(251, 191, 36, 0.5)";
-      } else {
-        modeLockBadgeEl.style.background = "#FFFBEB";
-        modeLockBadgeEl.style.color = "#B45309";
-        modeLockBadgeEl.style.border = "1px solid rgba(217, 119, 6, 0.45)";
-      }
-    }
-
-    if (animate) {
-      lastPillAnimAt = Date.now();
-      modePillEl.style.transition =
-        "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.32s ease";
-    } else {
-      modePillEl.style.transition = "none";
-    }
-
-    modePillEl.style.top = y + "px";
-    modePillEl.style.height = h + "px";
-    modePillEl.style.width = w + "px";
-    modePillEl.style.transform = `translateX(${x}px)`;
-    modePillEl.style.borderRadius = getComputedStyle(activeBtn).borderRadius || "14px";
-    modePillEl.style.backgroundColor = pal.bg;
-    modePillEl.style.borderColor = pal.border;
-    modePillEl.style.boxShadow = animate ? pal.glow : pal.restShadow;
-
-    if (!animate) {
-      void modePillEl.offsetWidth;
-      modePillEl.style.transition =
-        "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.32s ease";
-    } else {
-      activeBtn.classList.remove("tm-pop");
-      void activeBtn.offsetWidth;
-      activeBtn.classList.add("tm-pop");
-      setTimeout(() => {
-        if (modePillEl) modePillEl.style.boxShadow = pal.restShadow;
-      }, 380);
-    }
-
-    Object.entries(modeBtns).forEach(([k, el]) => {
-      const isAct = k === activeModeKey;
-      el.setAttribute("data-tm-mode-active", isAct ? "1" : "0");
-      if (isAct) {
-        el.style.setProperty("color", pal.text, "important");
-      } else {
-        el.style.removeProperty("color");
-      }
-    });
-
-    lastPillX = x;
-    lastPillW = w;
-    lastPillKey = activeModeKey;
-    lastPillDark = isDark;
-  }
-
-  function updateModeBarUI() {
-    if (!modeBarEl) return;
-    const locked = isModeSwitchLocked();
-    if (locked) {
-      modeBarEl.setAttribute("data-tm-locked", "1");
-    } else {
-      modeBarEl.removeAttribute("data-tm-locked");
-    }
-    Object.values(modeBtns).forEach((el) => {
-      el.setAttribute("aria-disabled", locked ? "true" : "false");
-    });
-  }
-
-  function ensureModeBarEnhanced() {
-    const info = findModeBar();
-    if (!info) return;
-    const { container, btns } = info;
-    const isNewBar = container !== modeBarEl || !document.body.contains(modePillEl);
-    if (!isNewBar) return;
-
-    if (!modeDetectedOnce) {
-      activeModeKey = detectInitialMode(btns);
-      currentModeIsBreak = activeModeKey === "break";
-      modeDetectedOnce = true;
-    }
-
-    modeBarEl = container;
-    modeBtns = btns;
-    modeBarEl.setAttribute("data-tm-mode-bar", "1");
-
-    Object.values(modeBtns).forEach((el) => {
-      el.setAttribute("data-tm-mode-btn", "1");
-    });
-
-    modePillEl = modeBarEl.querySelector("#tm-mode-pill");
-    if (!modePillEl) {
-      modePillEl = document.createElement("div");
-      modePillEl.id = "tm-mode-pill";
-      modePillEl.style.cssText =
-        "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:0;border:1px solid transparent;border-radius:14px;box-sizing:border-box;will-change:transform,width;";
-      modeBarEl.insertBefore(modePillEl, modeBarEl.firstChild);
-    }
-
-    modeLockBadgeEl = modeBarEl.querySelector("#tm-mode-lock-badge");
-    if (!modeLockBadgeEl) {
-      modeLockBadgeEl = document.createElement("div");
-      modeLockBadgeEl.id = "tm-mode-lock-badge";
-      modeLockBadgeEl.textContent = "🔒 Đang chạy";
-      modeBarEl.appendChild(modeLockBadgeEl);
-    }
-
-    updateModeBarUI();
-    positionModePill(false);
-  }
-
-  function syncModeBarGeometryIfNeeded() {
-    ensureModeBarEnhanced();
-    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null) return;
-    if (Date.now() - lastPillAnimAt < 450) return;
-
-    const activeBtn = modeBtns[activeModeKey];
-    if (!activeBtn) return;
-    const cRect = modeBarEl.getBoundingClientRect();
-    const bRect = activeBtn.getBoundingClientRect();
-    if (bRect.width === 0) return;
-
-    const x = bRect.left - cRect.left - modeBarEl.clientLeft;
-    const w = bRect.width;
-    const isDark = getEffectiveBgLum(modeBarEl) < 0.5;
-    if (
-      Math.abs(x - lastPillX) > 1.5 ||
-      Math.abs(w - lastPillW) > 1.5 ||
-      lastPillKey !== activeModeKey ||
-      lastPillDark !== isDark
-    ) {
-      positionModePill(false);
-    }
-  }
-
-  window.addEventListener("resize", () => {
-    setTimeout(() => positionModePill(false), 120);
-  });
-
-  // ===== Helper đồng hồ & hiệu ứng =====
-  function toSeconds(mmss) {
-    const [m, s] = mmss.split(":").map(Number);
-    return m * 60 + s;
-  }
-
-  function formatMMSS(sec) {
-    const s = Math.max(0, Math.round(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
-  }
-
-  function findDomSeconds() {
-    let bestText = null;
-    let bestSize = -1;
-    for (const el of document.querySelectorAll("div, span, p, h1, h2, h3")) {
-      if (el.children.length > 0 || el.offsetParent === null) continue;
-      if (el.closest(OWN_UI_SELECTOR)) continue;
-      const txt = (el.textContent || "").trim();
-      if (/^\d{1,2}:\d{2}$/.test(txt)) {
-        const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
-        if (fs > bestSize) {
-          bestSize = fs;
-          bestText = txt;
-        }
-      }
-    }
-    return bestText ? toSeconds(bestText) : null;
-  }
-
-  function findButtonByRegex(regex) {
-    for (const b of document.querySelectorAll("button")) {
-      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
-      const txt = (b.textContent || "").trim();
-      if (txt.length < 30 && regex.test(txt)) return b;
-    }
-    return null;
-  }
-
-  function hasPausedLabel() {
-    for (const el of document.querySelectorAll("div, span, p")) {
-      if (el.children.length > 0 || el.offsetParent === null) continue;
-      if (el.closest(OWN_UI_SELECTOR)) continue;
-      if (/^đang tạm dừng$/i.test((el.textContent || "").trim())) return true;
-    }
-    return false;
-  }
-
-  function getTimerRunState() {
-    const pauseBtn = findButtonByRegex(/^(tạm dừng|pause)$/i);
-    if (pauseBtn && !pauseBtn.disabled) return "running";
-    const startBtn = findButtonByRegex(/^(bắt đầu|tiếp tục|start)$/i);
-    if (startBtn && !startBtn.disabled) return "stopped";
-    return "unknown";
-  }
-
-  function isChatOpen() {
-    return modal.style.display === "flex";
-  }
-
-  function isChatLocked() {
-    return !!endTime && endTime > Date.now() && !currentModeIsBreak;
-  }
-
-  function triggerGlow(kind) {
-    glowEl.classList.remove("fx-break", "fx-focus", "fx-warmup");
-    void glowEl.offsetWidth;
-    if (kind === "break") glowEl.classList.add("fx-break");
-    else if (kind === "warmup") glowEl.classList.add("fx-warmup");
-    else glowEl.classList.add("fx-focus");
-  }
-
+  // ===== Toast =====
+  let toastTimer = null, toastAction = "chat";
   function showToastNotice(title, body, icon = "💬", action = "chat", accent = "#0F766E") {
     toastIcon.textContent = icon;
     toastIcon.style.background = accent;
@@ -3010,158 +2781,702 @@
     toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3400);
   }
 
+  // ===== State đồng hồ =====
+  let endTime = Number(localStorage.getItem("3m_timer_end") || 0) || null;
+  let currentModeIsBreak = endTime ? localStorage.getItem("3m_timer_break") === "1" : false;
+  let activeModeKey = currentModeIsBreak ? "break" : "pomodoro";
+  let modeDetectedOnce = !!endTime;
+  let restoredSession = !!endTime;
+  let syncBarDismissed = false, lastStartClickAt = 0, lastModeSwitchAt = 0, lastDomSec = null;
+  let isAutoSyncing = false, isAutoSwitchingMode = false, unreadCount = 0;
+  if (endTime && Date.now() - endTime > 4 * 3600 * 1000) {
+    endTime = null; restoredSession = false; currentModeIsBreak = false; activeModeKey = "pomodoro"; modeDetectedOnce = false;
+    localStorage.removeItem("3m_timer_end");
+  }
+
+  // ===== Thanh chuyển chế độ =====
+  let modeBarEl = null, modePillEl = null, modeLockBadgeEl = null, modeBtns = {};
+  let lastPillAnimAt = 0, lastPillX = -1, lastPillW = -1, lastPillKey = "", lastPillDark = null;
+
+  function getModeKeyFromText(txt) {
+    const clean = (txt || "").trim();
+    if (clean.length >= 30) return null;
+    if (/nghỉ\s*ngắn/i.test(clean)) return "break";
+    if (/khởi\s*động/i.test(clean)) return "warmup";
+    if (/pomodoro/i.test(clean)) return "pomodoro";
+    return null;
+  }
+  function getPalette(key, isDark) {
+    if (isDark) {
+      if (key === "warmup") return { bg: "rgba(245,158,11,0.16)", border: "rgba(251,191,36,0.36)", text: "#FBBF24", restShadow: "0 2px 10px rgba(0,0,0,0.22)", glow: "0 0 18px rgba(245,158,11,0.32)" };
+      if (key === "break") return { bg: "rgba(56,189,248,0.16)", border: "rgba(56,189,248,0.38)", text: "#38BDF8", restShadow: "0 2px 10px rgba(0,0,0,0.22)", glow: "0 0 18px rgba(56,189,248,0.34)" };
+      return { bg: "rgba(45,212,191,0.15)", border: "rgba(45,212,191,0.36)", text: "#2DD4BF", restShadow: "0 2px 10px rgba(0,0,0,0.22)", glow: "0 0 18px rgba(45,212,191,0.32)" };
+    }
+    if (key === "warmup") return { bg: "#FEF3C7", border: "rgba(217,119,6,0.35)", text: "#B45309", restShadow: "0 2px 8px rgba(15,23,42,0.08)", glow: "0 0 14px rgba(245,158,11,0.28)" };
+    if (key === "break") return { bg: "#E0F2FE", border: "rgba(2,132,199,0.32)", text: "#0369A1", restShadow: "0 2px 8px rgba(15,23,42,0.08)", glow: "0 0 14px rgba(56,189,248,0.3)" };
+    return { bg: "#CCFBF1", border: "rgba(15,118,110,0.28)", text: "#0F766E", restShadow: "0 2px 8px rgba(15,23,42,0.08)", glow: "0 0 14px rgba(20,184,166,0.26)" };
+  }
+  function detectInitialMode(btnsMap) {
+    const entries = Object.entries(btnsMap);
+    const bgs = entries.map(([k, el]) => [k, getComputedStyle(el).backgroundColor]);
+    for (const [k, bg] of bgs) {
+      const rgb = parseRgb(bg);
+      if (rgb && rgb.a > 0.04 && bgs.every(([ok, obg]) => ok === k || obg !== bg)) return k;
+    }
+    let bestKey = "pomodoro", bestChroma = -1;
+    for (const [k, el] of entries) {
+      const rgb = parseRgb(getComputedStyle(el).color);
+      if (!rgb) continue;
+      const c = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
+      if (c > bestChroma) { bestChroma = c; bestKey = k; }
+    }
+    return bestKey;
+  }
+  function isModeSwitchLocked() { return !!endTime && endTime > Date.now(); }
+  function findModeBar() {
+    const found = {};
+    for (const b of document.querySelectorAll("button")) {
+      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
+      const key = getModeKeyFromText(b.textContent);
+      if (key && !found[key]) found[key] = b;
+    }
+    if (!found.warmup || !found.pomodoro || !found.break) return null;
+    for (const p of [found.pomodoro.parentElement, found.pomodoro.parentElement?.parentElement].filter(Boolean)) {
+      if (p.contains(found.warmup) && p.contains(found.break)) return { container: p, btns: found };
+    }
+    return null;
+  }
+  function positionModePill(animate = false) {
+    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null) return;
+    const activeBtn = modeBtns[activeModeKey];
+    if (!activeBtn) return;
+    const cRect = modeBarEl.getBoundingClientRect(), bRect = activeBtn.getBoundingClientRect();
+    if (!bRect.width || !bRect.height) return;
+    const x = bRect.left - cRect.left - modeBarEl.clientLeft;
+    const y = bRect.top - cRect.top - modeBarEl.clientTop;
+    const isDark = getEffectiveBgLum(modeBarEl) < 0.5;
+    const pal = getPalette(activeModeKey, isDark);
+
+    if (modeLockBadgeEl) {
+      modeLockBadgeEl.style.background = isDark ? "#1F2937" : "#FFFBEB";
+      modeLockBadgeEl.style.color = isDark ? "#FBBF24" : "#B45309";
+      modeLockBadgeEl.style.border = isDark ? "1px solid rgba(251,191,36,0.5)" : "1px solid rgba(217,119,6,0.45)";
+    }
+    if (animate) lastPillAnimAt = Date.now();
+    modePillEl.style.transition = animate
+      ? "transform 0.36s cubic-bezier(0.22,1,0.36,1), width 0.36s cubic-bezier(0.22,1,0.36,1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.32s ease"
+      : "none";
+    modePillEl.style.top = y + "px";
+    modePillEl.style.height = bRect.height + "px";
+    modePillEl.style.width = bRect.width + "px";
+    modePillEl.style.transform = `translateX(${x}px)`;
+    modePillEl.style.borderRadius = getComputedStyle(activeBtn).borderRadius || "14px";
+    modePillEl.style.backgroundColor = pal.bg;
+    modePillEl.style.borderColor = pal.border;
+    modePillEl.style.boxShadow = animate ? pal.glow : pal.restShadow;
+    if (animate) {
+      activeBtn.classList.remove("tm-pop");
+      void activeBtn.offsetWidth;
+      activeBtn.classList.add("tm-pop");
+      setTimeout(() => { if (modePillEl) modePillEl.style.boxShadow = pal.restShadow; }, 380);
+    }
+    Object.entries(modeBtns).forEach(([k, el]) => {
+      const isAct = k === activeModeKey;
+      el.setAttribute("data-tm-mode-active", isAct ? "1" : "0");
+      if (isAct) el.style.setProperty("color", pal.text, "important");
+      else el.style.removeProperty("color");
+    });
+    lastPillX = x; lastPillW = bRect.width; lastPillKey = activeModeKey; lastPillDark = isDark;
+  }
+  function updateModeBarUI() {
+    if (!modeBarEl) return;
+    const locked = isModeSwitchLocked();
+    if (locked) modeBarEl.setAttribute("data-tm-locked", "1");
+    else modeBarEl.removeAttribute("data-tm-locked");
+    Object.values(modeBtns).forEach((el) => el.setAttribute("aria-disabled", locked ? "true" : "false"));
+  }
+  function ensureModeBarEnhanced() {
+    const info = findModeBar();
+    if (!info) return;
+    if (info.container === modeBarEl && document.body.contains(modePillEl)) return;
+    if (!modeDetectedOnce) {
+      activeModeKey = detectInitialMode(info.btns);
+      currentModeIsBreak = activeModeKey === "break";
+      modeDetectedOnce = true;
+    }
+    modeBarEl = info.container; modeBtns = info.btns;
+    modeBarEl.setAttribute("data-tm-mode-bar", "1");
+    Object.values(modeBtns).forEach((el) => el.setAttribute("data-tm-mode-btn", "1"));
+    modePillEl = modeBarEl.querySelector("#tm-mode-pill") || Object.assign(document.createElement("div"), {
+      id: "tm-mode-pill",
+      style: "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:0;border:1px solid transparent;border-radius:14px;box-sizing:border-box;will-change:transform,width;"
+    });
+    if (!modePillEl.parentElement) modeBarEl.insertBefore(modePillEl, modeBarEl.firstChild);
+    modeLockBadgeEl = modeBarEl.querySelector("#tm-mode-lock-badge") || Object.assign(document.createElement("div"), {
+      id: "tm-mode-lock-badge",
+      textContent: "🔒 Đang chạy"
+    });
+    if (!modeLockBadgeEl.parentElement) modeBarEl.appendChild(modeLockBadgeEl);
+    updateModeBarUI();
+    positionModePill(false);
+  }
+  function syncModeBarGeometryIfNeeded() {
+    ensureModeBarEnhanced();
+    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null || Date.now() - lastPillAnimAt < 450) return;
+    const activeBtn = modeBtns[activeModeKey];
+    if (!activeBtn) return;
+    const cRect = modeBarEl.getBoundingClientRect(), bRect = activeBtn.getBoundingClientRect();
+    if (!bRect.width) return;
+    const x = bRect.left - cRect.left - modeBarEl.clientLeft, isDark = getEffectiveBgLum(modeBarEl) < 0.5;
+    if (Math.abs(x - lastPillX) > 1.5 || Math.abs(bRect.width - lastPillW) > 1.5 || lastPillKey !== activeModeKey || lastPillDark !== isDark) {
+      positionModePill(false);
+    }
+  }
+  window.addEventListener("resize", () => setTimeout(() => positionModePill(false), 120));
+
+  // ===== Phản hồi người dùng (Lưu Firebase + localStorage) =====
+  const FB_LOCAL_KEY = "3m_feedback_local";
+  let fbItems = [], fbFirebaseState = "connecting", fbRating = 5, lastFbDark = null;
+  let lastHookedFbSig = "", lastHookedFbAt = 0;
+  try {
+    const cached = JSON.parse(localStorage.getItem(FB_LOCAL_KEY) || "[]");
+    if (Array.isArray(cached)) fbItems = cached;
+  } catch {}
+  function saveFbLocalCache(list) {
+    try { localStorage.setItem(FB_LOCAL_KEY, JSON.stringify(list.slice(0, 300))); } catch {}
+  }
+  function formatFullDateTime(ts) {
+    if (!ts) return "";
+    try {
+      const d = new Date(ts);
+      return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+        + " • " + d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+    } catch { return ""; }
+  }
+  function mergeAndSortFeedbacks(remoteObj) {
+    const byId = new Map();
+    if (remoteObj && typeof remoteObj === "object") {
+      Object.entries(remoteObj).forEach(([fbKey, val]) => {
+        if (!val || (!val.text && !val.rating)) return;
+        byId.set(val.clientId || fbKey, { ...val, fbKey, synced: true });
+      });
+    }
+    fbItems.forEach((item) => {
+      if (!item.synced && !byId.has(item.clientId || item.fbKey)) byId.set(item.clientId || item.fbKey, item);
+    });
+    return Array.from(byId.values()).sort((a, b) => (b.time || 0) - (a.time || 0));
+  }
+
+  const fbBox = document.createElement("div");
+  fbBox.id = "tm-saved-feedback-box";
+  fbBox.innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">📋 Phản hồi người dùng đã lưu</div>
+        <div id="tm-fb-status" style="font-size:12px;opacity:0.75;margin-top:2px;">Đang tải phản hồi...</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button id="tm-fb-copy-btn" type="button" style="background:#0F766E;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;">Sao chép</button>
+        <button id="tm-fb-csv-btn" type="button" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;">Tải CSV</button>
+      </div>
+    </div>
+    <form id="tm-fb-quick-form" style="display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;margin-bottom:12px;border:1px solid rgba(15,118,110,0.28);background:rgba(15,118,110,0.06);">
+      <div style="font-size:13px;font-weight:700;">Gửi phản hồi dùng thử</div>
+      <input id="tm-fb-name" type="text" placeholder="Tên của bạn (để trống = Ẩn danh)" style="padding:8px 10px;border:1px solid #94A3B8;border-radius:8px;font-size:13px;outline:none;box-sizing:border-box;width:100%;">
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:12px;opacity:0.8;margin-right:4px;">Mức hài lòng:</span>
+        <button type="button" data-star="1" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+        <button type="button" data-star="2" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+        <button type="button" data-star="3" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+        <button type="button" data-star="4" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+        <button type="button" data-star="5" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+        <span id="tm-fb-star-label" style="font-size:12px;font-weight:600;margin-left:4px;">5/5</span>
+      </div>
+      <textarea id="tm-fb-text" rows="3" placeholder="Bạn thấy app dùng thế nào? Có chỗ nào bất tiện hay cần thêm tính năng gì không?" style="padding:8px 10px;border:1px solid #94A3B8;border-radius:8px;font-size:13px;outline:none;resize:vertical;box-sizing:border-box;width:100%;font-family:inherit;"></textarea>
+      <button type="submit" style="background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;">Gửi &amp; lưu phản hồi</button>
+    </form>
+    <div id="tm-fb-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+  `;
+
+  const fbStatusEl = fbBox.querySelector("#tm-fb-status");
+  const fbListEl = fbBox.querySelector("#tm-fb-list");
+  const fbQuickForm = fbBox.querySelector("#tm-fb-quick-form");
+  const fbNameInput = fbBox.querySelector("#tm-fb-name");
+  const fbTextInput = fbBox.querySelector("#tm-fb-text");
+  const fbStarLabel = fbBox.querySelector("#tm-fb-star-label");
+  const fbStarBtns = Array.from(fbBox.querySelectorAll("[data-star]"));
+
+  function updateStarUI() {
+    fbStarBtns.forEach((b) => { b.style.opacity = +b.dataset.star <= fbRating ? "1" : "0.28"; });
+    fbStarLabel.textContent = `${fbRating}/5`;
+  }
+  updateStarUI();
+  fbStarBtns.forEach((b) => b.addEventListener("click", () => { fbRating = +b.dataset.star || 5; updateStarUI(); }));
+
+  function renderFeedbackList() {
+    const isDark = fbBox.classList.contains("tm-dark");
+    fbStatusEl.textContent = `${fbItems.length} phản hồi • ${
+      fbFirebaseState === "synced" ? "đồng bộ trực tuyến"
+        : fbFirebaseState === "offline" ? "lưu trên máy (chưa đồng bộ Firebase)" : "đang kết nối..."
+    }`;
+    fbListEl.innerHTML = "";
+    if (!fbItems.length) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "text-align:center;font-size:13px;padding:16px 8px;opacity:0.7;";
+      empty.textContent = "Chưa có phản hồi nào được lưu. Khi người dùng gửi phản hồi, nội dung sẽ hiện ở đây.";
+      fbListEl.appendChild(empty);
+      return;
+    }
+    fbItems.forEach((item) => {
+      const card = document.createElement("div");
+      card.style.cssText = isDark
+        ? "padding:10px 12px;border-radius:12px;background:#0F172A;border:1px solid #334155;"
+        : "padding:10px 12px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;";
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;";
+      const leftMeta = document.createElement("div");
+      leftMeta.style.cssText = "min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+      const nameEl = document.createElement("span");
+      nameEl.style.cssText = "font-size:13px;font-weight:700;";
+      nameEl.textContent = item.name || "Ẩn danh";
+      leftMeta.appendChild(nameEl);
+      if (item.rating) {
+        const rateEl = document.createElement("span");
+        rateEl.style.cssText = isDark
+          ? "font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.18);color:#FBBF24;"
+          : "font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#FEF3C7;color:#B45309;";
+        rateEl.textContent = String(item.rating);
+        leftMeta.appendChild(rateEl);
+      }
+      const rightMeta = document.createElement("div");
+      rightMeta.style.cssText = "display:flex;align-items:center;gap:6px;flex-shrink:0;";
+      const timeEl = document.createElement("span");
+      timeEl.style.cssText = "font-size:11px;opacity:0.65;white-space:nowrap;";
+      timeEl.textContent = formatFullDateTime(item.time);
+      rightMeta.appendChild(timeEl);
+      if (item.uid === myUid) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.style.cssText = "background:transparent;border:none;color:#EF4444;font-size:18px;line-height:1;cursor:pointer;padding:0 4px;";
+        delBtn.onclick = async () => {
+          if (!confirm("Xóa phản hồi này?")) return;
+          if (item.fbKey && item.synced) { try { await remove(ref(db, `feedbacks/${item.fbKey}`)); } catch {} }
+          fbItems = fbItems.filter((x) => (x.clientId || x.fbKey) !== (item.clientId || item.fbKey));
+          saveFbLocalCache(fbItems);
+          renderFeedbackList();
+        };
+        rightMeta.appendChild(delBtn);
+      }
+      head.appendChild(leftMeta); head.appendChild(rightMeta);
+      const bodyEl = document.createElement("div");
+      bodyEl.style.cssText = "font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word;";
+      bodyEl.textContent = item.text || "(Chỉ gửi đánh giá)";
+      card.appendChild(head); card.appendChild(bodyEl);
+      fbListEl.appendChild(card);
+    });
+  }
+
+  async function saveFeedbackEntry({ name, rating, text, source }) {
+    const cleanText = (text || "").trim();
+    const cleanName = (name || "").trim() || localStorage.getItem("3m_chat_name") || "Ẩn danh";
+    const cleanRating = rating ? String(rating).trim() : "";
+    if (!cleanText && !cleanRating) return;
+    const sig = `${cleanName}|${cleanRating}|${cleanText}`;
+    if (sig === lastHookedFbSig && Date.now() - lastHookedFbAt < 2500) return;
+    lastHookedFbSig = sig; lastHookedFbAt = Date.now();
+    const clientId = "fb_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    const entry = { clientId, uid: myUid, name: cleanName, rating: cleanRating, text: cleanText, source: source || "app", time: Date.now() };
+    try {
+      const pushed = await push(ref(db, "feedbacks"), entry);
+      if (fbFirebaseState !== "synced") {
+        fbItems = [{ ...entry, fbKey: pushed.key, synced: true }, ...fbItems];
+        saveFbLocalCache(fbItems);
+        renderFeedbackList();
+      }
+      showToastNotice("✅ Đã lưu phản hồi", "Cảm ơn bạn! Phản hồi đã được lưu trực tuyến.", "📝", "close", "#0F766E");
+    } catch {
+      fbItems = [{ ...entry, fbKey: clientId, synced: false }, ...fbItems];
+      saveFbLocalCache(fbItems);
+      fbFirebaseState = "offline";
+      renderFeedbackList();
+      showToastNotice("💾 Đã lưu trên máy", "Chưa đồng bộ Firebase (kiểm tra Rules).", "📝", "close", "#D97706");
+    }
+  }
+
+  try {
+    onValue(query(ref(db, "feedbacks"), limitToLast(200)), (snap) => {
+      fbFirebaseState = "synced";
+      fbItems = mergeAndSortFeedbacks(snap.val());
+      saveFbLocalCache(fbItems);
+      renderFeedbackList();
+    }, () => { fbFirebaseState = "offline"; renderFeedbackList(); });
+  } catch { fbFirebaseState = "offline"; renderFeedbackList(); }
+
+  fbQuickForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = fbTextInput.value.trim();
+    if (!text) return showToastNotice("Chưa nhập nội dung", "Bạn ghi vài dòng cảm nhận trước khi gửi nhé.", "📝", "close", "#D97706");
+    const name = fbNameInput.value.trim() || localStorage.getItem("3m_chat_name") || "Ẩn danh";
+    if (fbNameInput.value.trim()) localStorage.setItem("3m_chat_name", fbNameInput.value.trim());
+    await saveFeedbackEntry({ name, rating: `${fbRating}/5 ⭐`, text, source: "quick" });
+    fbTextInput.value = "";
+  });
+
+  fbBox.querySelector("#tm-fb-copy-btn").addEventListener("click", () => {
+    if (!fbItems.length) return showToastNotice("Chưa có dữ liệu", "Chưa có phản hồi nào để sao chép.", "📋", "close", "#D97706");
+    const txt = fbItems.map((it, i) => `${i + 1}. ${it.name || "Ẩn danh"}${it.rating ? " [" + it.rating + "]" : ""} (${formatFullDateTime(it.time)})\n   ${it.text || ""}`).join("\n\n");
+    const fb = () => {
+      const ta = document.createElement("textarea");
+      ta.value = txt; ta.style.cssText = "position:fixed;left:-9999px;";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToastNotice("📋 Đã sao chép", `Đã sao chép ${fbItems.length} phản hồi.`, "📋", "close", "#0F766E"); }
+      catch { showToastNotice("Không sao chép được", "Bạn bấm Tải CSV nhé.", "⚠️", "close", "#D97706"); }
+      ta.remove();
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToastNotice("📋 Đã sao chép", `Đã sao chép ${fbItems.length} phản hồi.`, "📋", "close", "#0F766E"), fb);
+    else fb();
+  });
+
+  fbBox.querySelector("#tm-fb-csv-btn").addEventListener("click", () => {
+    if (!fbItems.length) return showToastNotice("Chưa có dữ liệu", "Chưa có phản hồi nào để tải.", "📥", "close", "#D97706");
+    const esc = (v) => '"' + String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""') + '"';
+    const rows = [["STT", "Thời gian", "Người gửi", "Đánh giá", "Nội dung"]];
+    fbItems.forEach((it, i) => rows.push([i + 1, formatFullDateTime(it.time), it.name || "Ẩn danh", it.rating || "", it.text || ""]));
+    const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "phan-hoi-3m-focus.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  function extractNativeFeedback(scope) {
+    if (!scope) return null;
+    const text = Array.from(scope.querySelectorAll("textarea")).filter((t) => !t.closest(OWN_UI_SELECTOR)).map((t) => (t.value || "").trim()).find(Boolean) || "";
+    let name = "", finalText = text;
+    for (const inp of scope.querySelectorAll("input[type='text'], input:not([type])")) {
+      if (inp.closest(OWN_UI_SELECTOR) || !(inp.value || "").trim()) continue;
+      if (/tên|họ|bạn|nick|name|sv|người/i.test(`${inp.placeholder} ${inp.name} ${inp.id}`)) name = inp.value.trim();
+      else if (!finalText) finalText = inp.value.trim();
+    }
+    let rating = "";
+    const radio = scope.querySelector("input[type='radio']:checked");
+    if (radio) rating = (radio.closest("label")?.textContent || radio.value || "").trim();
+    if (!rating) {
+      const sel = Array.from(scope.querySelectorAll("select")).find((s) => !s.closest(OWN_UI_SELECTOR));
+      if (sel && sel.selectedIndex >= 0) rating = (sel.options[sel.selectedIndex].text || sel.value || "").trim();
+    }
+    return (finalText || rating) ? { name, rating, text: finalText } : null;
+  }
+
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (!form || form.closest(OWN_UI_SELECTOR)) return;
+    if (!/phản hồi|đánh giá|góp ý/i.test(form.textContent || "") && !document.querySelector("[data-tm-fb-anchor='1']")) return;
+    const d = extractNativeFeedback(form);
+    if (d) saveFeedbackEntry({ ...d, source: "native_form" });
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.closest(OWN_UI_SELECTOR)) return;
+    const txt = (btn.textContent || "").trim();
+    if (!/(gửi|lưu|đăng)/i.test(txt) || txt.length > 36) return;
+    let scope = btn.closest("form");
+    if (!scope || scope.closest(OWN_UI_SELECTOR)) {
+      let cur = btn.parentElement;
+      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+        if (cur.querySelector("textarea") && !cur.querySelector("nav")) { scope = cur; break; }
+        cur = cur.parentElement;
+      }
+    }
+    if (!scope || !/(phản hồi|đánh giá|góp ý|trải nghiệm|hữu ích)/i.test(scope.textContent || txt)) return;
+    const d = extractNativeFeedback(scope);
+    if (d) saveFeedbackEntry({ ...d, source: "native_btn" });
+  }, true);
+
+  // ===== Ẩn tức khắc (MutationObserver chống nháy) & gắn khung Phản hồi =====
+  function hideElementSafely(el) {
+    if (!el || (el.getAttribute("data-tm-hidden") === "1" && el.style.display === "none")) return;
+    el.setAttribute("data-tm-hidden", "1");
+    el.style.setProperty("display", "none", "important");
+  }
+
+  function applyCleanUIAndFeedback() {
+    if (!document.body) return;
+    for (const el of document.querySelectorAll("button, summary, details, h1, h2, h3, h4, h5, h6, div, p, span")) {
+      if (el.closest(OWN_UI_SELECTOR) || el.closest("[data-tm-hidden='1']")) continue;
+      const txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 450) continue;
+
+      if (/mục tiêu smart dự án da02/i.test(txt) &&
+          (el.children.length === 0 || /^(BUTTON|SUMMARY|DETAILS)$/.test(el.tagName))) {
+        let best = el, cur = el;
+        for (let i = 0; i < 8 && cur && cur !== document.body; i++) {
+          if (/^(MAIN|HEADER|NAV|BODY)$/.test(cur.tagName)) break;
+          if (cur.tagName === "DETAILS") { best = cur; break; }
+          const t = (cur.textContent || "").trim();
+          if (t.length > 450 || /(bắt đầu|đặt lại|hoàn tất|bảng việc|giảm trì hoãn)/i.test(t) || cur.querySelector("textarea, form, #tm-saved-feedback-box")) break;
+          if (/mục tiêu smart dự án da02/i.test(t) && /(35 phiếu|mô hình 3m|sprint agile)/i.test(t)) best = cur;
+          cur = cur.parentElement;
+        }
+        hideElementSafely(best);
+        continue;
+      }
+
+      if (txt.length > 110) continue;
+      if (el.getAttribute("data-tm-fb-anchor") !== "1" &&
+          /khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i.test(txt)) {
+        if (el.children.length === 0) {
+          el.textContent = "Phản hồi dùng thử";
+          el.setAttribute("data-tm-fb-anchor", "1");
+        } else {
+          for (const child of el.childNodes) {
+            if (child.nodeType === 3 && /khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i.test(child.nodeValue || "")) {
+              child.nodeValue = child.nodeValue.replace(/khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i, "Phản hồi dùng thử");
+              el.setAttribute("data-tm-fb-anchor", "1");
+            }
+          }
+        }
+        continue;
+      }
+      if (el.children.length === 0 && /số liệu khảo sát đầu vào.*da02/i.test(txt)) {
+        hideElementSafely(el);
+        continue;
+      }
+      if ((el.children.length === 0 || /^H[1-6]$/.test(el.tagName)) &&
+          (/đối tượng khảo sát\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt) ||
+           /nguyên nhân gây trì hoãn\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt))) {
+        el.setAttribute("data-tm-survey-heading", "1");
+      }
+    }
+
+    document.querySelectorAll("[data-tm-survey-heading='1']").forEach((hEl) => {
+      if (hEl.closest("[data-tm-survey-card='1']") || hEl.closest("[data-tm-hidden='1']")) return;
+      let best = hEl, cur = hEl.parentElement;
+      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+        if (/^(MAIN|HEADER|NAV)$/.test(cur.tagName)) break;
+        if (cur.querySelectorAll("[data-tm-survey-heading='1']").length > 1) break;
+        if (cur.querySelector("#tm-saved-feedback-box, [data-tm-fb-anchor='1'], textarea, form")) break;
+        if (/(phản hồi dùng thử|gửi phản hồi|lưu phản hồi|ý kiến đóng góp)/i.test(cur.textContent || "")) break;
+        best = cur;
+        cur = cur.parentElement;
+      }
+      best.setAttribute("data-tm-survey-card", "1");
+      hideElementSafely(best);
+    });
+
+    const anchor = Array.from(document.querySelectorAll("[data-tm-fb-anchor='1']")).find((el) => el.offsetParent !== null)
+      || Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div")).find((el) =>
+        !el.closest(OWN_UI_SELECTOR) && !el.closest("nav, button") && el.offsetParent !== null
+        && (el.children.length === 0 || /^H[1-4]$/.test(el.tagName))
+        && /phản hồi dùng thử/i.test((el.textContent || "").trim())
+        && (el.textContent || "").trim().length < 60
+      );
+    if (!anchor) return;
+
+    let mountParent = anchor.parentElement, cur = anchor.parentElement;
+    for (let i = 0; i < 5 && cur && cur !== document.body; i++) {
+      if (/^(NAV|HEADER)$/.test(cur.tagName)) break;
+      const cTxt = cur.textContent || "";
+      if (/(tập trung)/i.test(cTxt) && /(bảng việc)/i.test(cTxt) && /(agile)/i.test(cTxt)) break;
+      mountParent = cur;
+      if (cur.querySelector("[data-tm-survey-card='1'], textarea, form") || cur.tagName === "MAIN") break;
+      cur = cur.parentElement;
+    }
+    if (mountParent && fbBox.parentElement !== mountParent) mountParent.appendChild(fbBox);
+
+    const hasNativeTextarea = Array.from(mountParent.querySelectorAll("textarea"))
+      .some((t) => !t.closest(OWN_UI_SELECTOR) && t.offsetParent !== null);
+    fbQuickForm.style.display = hasNativeTextarea ? "none" : "flex";
+    if (!fbNameInput.value && localStorage.getItem("3m_chat_name")) fbNameInput.value = localStorage.getItem("3m_chat_name");
+
+    const isDark = getEffectiveBgLum(fbBox.parentElement || document.body) < 0.5;
+    if (isDark !== lastFbDark) {
+      lastFbDark = isDark;
+      fbBox.classList.toggle("tm-dark", isDark);
+      fbNameInput.style.background = isDark ? "#0F172A" : "#FFFFFF";
+      fbNameInput.style.color = isDark ? "#F8FAFC" : "#111827";
+      fbTextInput.style.background = isDark ? "#0F172A" : "#FFFFFF";
+      fbTextInput.style.color = isDark ? "#F8FAFC" : "#111827";
+      renderFeedbackList();
+    }
+  }
+
+  let obsBusy = false;
+  const runSweep = () => {
+    if (obsBusy) return;
+    obsBusy = true;
+    hideObs.disconnect();
+    try { applyCleanUIAndFeedback(); }
+    finally {
+      hideObs.observe(document.documentElement, {
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style", "class", "hidden"]
+      });
+      obsBusy = false;
+    }
+  };
+  const hideObs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      const t = m.target;
+      if (t && t.nodeType === 1 && t.closest && t.closest(OWN_UI_SELECTOR)) continue;
+      if (m.type === "attributes") {
+        if (t && t.nodeType === 1 && t.getAttribute("data-tm-hidden") === "1" && t.style.display !== "none") { runSweep(); return; }
+        continue;
+      }
+      if (m.type === "characterData") {
+        if (t.parentElement?.closest?.(OWN_UI_SELECTOR)) continue;
+        if (HIDE_KEY_RE.test(t.nodeValue || "")) { runSweep(); return; }
+        continue;
+      }
+      if (m.addedNodes?.length) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && n.matches && n.matches(OWN_UI_SELECTOR)) continue;
+          if (HIDE_KEY_RE.test(n.textContent || "")) { runSweep(); return; }
+        }
+      }
+    }
+  });
+  runSweep();
+
+  // ===== Helper đồng hồ =====
+  function toSeconds(mmss) { const [m, s] = mmss.split(":").map(Number); return m * 60 + s; }
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.round(sec));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function findDomSeconds() {
+    let bestText = null, bestSize = -1;
+    for (const el of document.querySelectorAll("div, span, p, h1, h2, h3")) {
+      if (el.children.length > 0 || el.offsetParent === null || el.closest(OWN_UI_SELECTOR)) continue;
+      const txt = (el.textContent || "").trim();
+      if (/^\d{1,2}:\d{2}$/.test(txt)) {
+        const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        if (fs > bestSize) { bestSize = fs; bestText = txt; }
+      }
+    }
+    return bestText ? toSeconds(bestText) : null;
+  }
+  function findButtonByRegex(regex) {
+    for (const b of document.querySelectorAll("button")) {
+      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
+      const txt = (b.textContent || "").trim();
+      if (txt.length < 30 && regex.test(txt)) return b;
+    }
+    return null;
+  }
+  function hasPausedLabel() {
+    for (const el of document.querySelectorAll("div, span, p")) {
+      if (el.children.length > 0 || el.offsetParent === null || el.closest(OWN_UI_SELECTOR)) continue;
+      if (/^đang tạm dừng$/i.test((el.textContent || "").trim())) return true;
+    }
+    return false;
+  }
+  function getTimerRunState() {
+    const p = findButtonByRegex(/^(tạm dừng|pause)$/i);
+    if (p && !p.disabled) return "running";
+    const s = findButtonByRegex(/^(bắt đầu|tiếp tục|start)$/i);
+    if (s && !s.disabled) return "stopped";
+    return "unknown";
+  }
+  function isChatOpen() { return modal.style.display === "flex"; }
+  function isChatLocked() { return !!endTime && endTime > Date.now() && !currentModeIsBreak; }
+  function triggerGlow(kind) {
+    glowEl.classList.remove("fx-break", "fx-focus", "fx-warmup");
+    void glowEl.offsetWidth;
+    glowEl.classList.add(kind === "break" ? "fx-break" : kind === "warmup" ? "fx-warmup" : "fx-focus");
+  }
   function startTracking(sec) {
     if (!sec || sec <= 0) return;
     endTime = Date.now() + sec * 1000;
-    restoredSession = false;
-    syncBarDismissed = false;
+    restoredSession = false; syncBarDismissed = false;
     localStorage.setItem("3m_timer_end", String(endTime));
     localStorage.setItem("3m_timer_break", currentModeIsBreak ? "1" : "0");
-    updateLockUI();
-    updateModeBarUI();
+    updateLockUI(); updateModeBarUI();
   }
-
   function stopTracking() {
-    endTime = null;
-    restoredSession = false;
-    syncBarDismissed = false;
+    endTime = null; restoredSession = false; syncBarDismissed = false;
     localStorage.removeItem("3m_timer_end");
     syncBar.style.display = "none";
-    if (isChatOpen() && !isChatLocked()) {
-      unreadCount = 0;
-    }
-    updateLockUI();
-    updateModeBarUI();
-    updateBadge();
+    if (isChatOpen() && !isChatLocked()) unreadCount = 0;
+    updateLockUI(); updateModeBarUI(); updateBadge();
   }
-
   function updateBadge() {
-    if (isChatLocked()) {
-      badge.style.display = "none";
-      return;
-    }
-    if (unreadCount > 0) {
-      badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
-      badge.style.display = "block";
-    } else {
-      badge.style.display = "none";
-    }
+    if (isChatLocked() || unreadCount <= 0) { badge.style.display = "none"; return; }
+    badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+    badge.style.display = "block";
   }
-
   function updateLockUI() {
     const locked = isChatLocked();
     lockOverlay.style.display = locked ? "flex" : "none";
     lockDot.style.display = locked ? "flex" : "none";
-    chatInput.disabled = locked;
-    chatSendBtn.disabled = locked;
-
+    chatInput.disabled = locked; chatSendBtn.disabled = locked;
     if (locked) {
-      fab.style.background = "#4B5563";
-      fabIcon.textContent = "💬";
-      chatHeader.style.background = "#0F766E";
-      chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
+      fab.style.background = "#4B5563"; fabIcon.textContent = "💬";
+      chatHeader.style.background = "#0F766E"; chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
       if (endTime) lockTime.textContent = formatMMSS((endTime - Date.now()) / 1000);
     } else if (currentModeIsBreak) {
-      fab.style.background = "#0284C7";
-      fabIcon.textContent = "☕";
-      chatHeader.style.background = "#0284C7";
-      chatHeaderTitle.textContent = "Giờ nghỉ • Chat đang mở";
+      fab.style.background = "#0284C7"; fabIcon.textContent = "☕";
+      chatHeader.style.background = "#0284C7"; chatHeaderTitle.textContent = "Giờ nghỉ • Chat đang mở";
     } else {
-      fab.style.background = "#0F766E";
-      fabIcon.textContent = "💬";
-      chatHeader.style.background = "#0F766E";
-      chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
+      fab.style.background = "#0F766E"; fabIcon.textContent = "💬";
+      chatHeader.style.background = "#0F766E"; chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
     }
     updateBadge();
   }
-
   function showTransitionCard(finishedBreak, wasFrozen) {
     doneActions.innerHTML = "";
     doneOverlay.classList.remove("fx-show");
     void doneOverlay.offsetWidth;
-
     if (!finishedBreak) {
-      doneCard.style.borderColor = "#38BDF8";
-      doneEmoji.textContent = "🎉";
+      doneCard.style.borderColor = "#38BDF8"; doneEmoji.textContent = "🎉";
       doneTitle.textContent = "Xong phiên tập trung!";
-      doneDesc.textContent = wasFrozen
-        ? "Phiên học đã kết thúc trong lúc bạn thoát app. Chat và thanh chế độ đã mở lại!"
-        : "Làm tốt lắm! Chat và thanh chế độ đã mở lại — chuyển sang nghỉ chút nhé.";
-
-      const breakBtn = document.createElement("button");
-      breakBtn.textContent = "☕ Sang Nghỉ ngắn 5p";
-      breakBtn.style.cssText = "width:100%;background:#0284C7;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
-      breakBtn.onclick = () => switchAppMode("break");
-      doneActions.appendChild(breakBtn);
-
+      doneDesc.textContent = wasFrozen ? "Phiên học đã kết thúc trong lúc bạn thoát app. Chat và thanh chế độ đã mở lại!" : "Làm tốt lắm! Chat và thanh chế độ đã mở lại — chuyển sang nghỉ chút nhé.";
+      const b = document.createElement("button");
+      b.textContent = "☕ Sang Nghỉ ngắn 5p";
+      b.style.cssText = "width:100%;background:#0284C7;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
+      b.onclick = () => switchAppMode("break");
+      doneActions.appendChild(b);
       if (wasFrozen) {
-        const completeBtn = document.createElement("button");
-        completeBtn.textContent = "✅ Hoàn tất phiên";
-        completeBtn.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;";
-        completeBtn.onclick = () => {
-          doneOverlay.style.display = "none";
-          const origDone = findButtonByRegex(/^hoàn tất$/i);
-          if (origDone) origDone.click();
-        };
-        doneActions.appendChild(completeBtn);
+        const c = document.createElement("button");
+        c.textContent = "✅ Hoàn tất phiên";
+        c.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;";
+        c.onclick = () => { doneOverlay.style.display = "none"; findButtonByRegex(/^hoàn tất$/i)?.click(); };
+        doneActions.appendChild(c);
       }
     } else {
-      doneCard.style.borderColor = "#2DD4BF";
-      doneEmoji.textContent = "⏰";
+      doneCard.style.borderColor = "#2DD4BF"; doneEmoji.textContent = "⏰";
       doneTitle.textContent = "Hết giờ nghỉ rồi!";
       doneDesc.textContent = "Sẵn sàng quay lại tập trung chưa? Thanh chế độ đã mở lại.";
-
-      const backBtn = document.createElement("button");
-      backBtn.textContent = "🎯 Quay lại Pomodoro 25p";
-      backBtn.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
-      backBtn.onclick = () => switchAppMode("pomodoro");
-      doneActions.appendChild(backBtn);
+      const b = document.createElement("button");
+      b.textContent = "🎯 Quay lại Pomodoro 25p";
+      b.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
+      b.onclick = () => switchAppMode("pomodoro");
+      doneActions.appendChild(b);
     }
-
     const closeBtn = document.createElement("button");
     closeBtn.textContent = "Đóng";
     closeBtn.style.cssText = "width:100%;background:#374151;color:#F9FAFB;border:none;border-radius:10px;padding:9px;font-size:13px;cursor:pointer;";
     closeBtn.onclick = () => { doneOverlay.style.display = "none"; };
     doneActions.appendChild(closeBtn);
-
     doneOverlay.style.display = "flex";
     doneOverlay.classList.add("fx-show");
   }
-
   function switchAppMode(targetKey) {
     doneOverlay.style.display = "none";
     const isBreak = targetKey === "break";
-    const targetBtn = modeBtns[targetKey] || (isBreak
-      ? findButtonByRegex(/nghỉ\s*ngắn/i)
-      : findButtonByRegex(/pomodoro/i));
-
-    isAutoSwitchingMode = true;
-    lastModeSwitchAt = Date.now();
-    activeModeKey = targetKey;
-    currentModeIsBreak = isBreak;
-    modeDetectedOnce = true;
+    const targetBtn = modeBtns[targetKey] || findButtonByRegex(isBreak ? /nghỉ\s*ngắn/i : /pomodoro/i);
+    isAutoSwitchingMode = true; lastModeSwitchAt = Date.now();
+    activeModeKey = targetKey; currentModeIsBreak = isBreak; modeDetectedOnce = true;
     localStorage.setItem("3m_timer_break", isBreak ? "1" : "0");
     stopTracking();
-
-    if (targetBtn) targetBtn.click();
-    ensureModeBarEnhanced();
-    positionModePill(true);
-
-    setTimeout(() => {
-      isAutoSwitchingMode = false;
-      lastDomSec = findDomSeconds();
-    }, 320);
-
-    if (isBreak) {
-      triggerGlow("break");
-      showToastNotice("☕ Nghỉ ngắn 5p", "Chat đang mở — bấm Bắt đầu nếu muốn đếm giờ nghỉ.", "☕", "close", "#0284C7");
-    } else {
-      triggerGlow("focus");
-      showToastNotice("🎯 Sẵn sàng Pomodoro 25p", "Chat và khóa chế độ chỉ bật khi bạn bấm Bắt đầu.", "🎯", "close", "#0F766E");
-    }
+    targetBtn?.click();
+    ensureModeBarEnhanced(); positionModePill(true);
+    setTimeout(() => { isAutoSwitchingMode = false; lastDomSec = findDomSeconds(); }, 320);
+    triggerGlow(isBreak ? "break" : "focus");
+    showToastNotice(isBreak ? "☕ Nghỉ ngắn 5p" : "🎯 Sẵn sàng Pomodoro 25p", isBreak ? "Chat đang mở — bấm Bắt đầu nếu muốn đếm giờ nghỉ." : "Chat và khóa chế độ chỉ bật khi bạn bấm Bắt đầu.", isBreak ? "☕" : "🎯", "close", isBreak ? "#0284C7" : "#0F766E");
     updateLockUI();
   }
-
   function handleSessionFinished(wasFrozen) {
     const finishedBreak = currentModeIsBreak;
     playDoneChime(finishedBreak);
@@ -3170,39 +3485,18 @@
     showTransitionCard(finishedBreak, wasFrozen);
   }
 
-  // ===== CHẶN CLICK CHUYỂN CHẾ ĐỘ KHI ĐỒNG HỒ ĐANG CHẠY (CAPTURE PHASE) =====
   document.addEventListener("click", (e) => {
     if (isAutoSwitchingMode || isAutoSyncing) return;
     const btn = e.target.closest("button");
     if (!btn || btn.closest(OWN_UI_SELECTOR)) return;
-
-    const modeKey = getModeKeyFromText(btn.textContent);
-    if (!modeKey) return;
-
-    if (isModeSwitchLocked()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-
-      btn.classList.remove("tm-shake");
-      void btn.offsetWidth;
-      btn.classList.add("tm-shake");
-      setTimeout(() => btn.classList.remove("tm-shake"), 380);
-
-      if (navigator.vibrate) {
-        try { navigator.vibrate(40); } catch {}
-      }
-      showToastNotice(
-        "🔒 Đang khóa chuyển chế độ",
-        "Đồng hồ đang chạy — bấm Tạm dừng hoặc Đặt lại trước khi đổi.",
-        "🔒",
-        "close",
-        "#D97706"
-      );
-    }
+    if (!getModeKeyFromText(btn.textContent) || !isModeSwitchLocked()) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    btn.classList.remove("tm-shake"); void btn.offsetWidth; btn.classList.add("tm-shake");
+    setTimeout(() => btn.classList.remove("tm-shake"), 380);
+    if (navigator.vibrate) { try { navigator.vibrate(40); } catch {} }
+    showToastNotice("🔒 Đang khóa chuyển chế độ", "Đồng hồ đang chạy — bấm Tạm dừng hoặc Đặt lại trước khi đổi.", "🔒", "close", "#D97706");
   }, true);
 
-  // ===== Bắt sự kiện chuyển chế độ & điều khiển đồng hồ =====
   document.addEventListener("click", (e) => {
     if (isAutoSyncing || isAutoSwitchingMode) return;
     const btn = e.target.closest("button");
@@ -3212,515 +3506,258 @@
 
     const modeKey = getModeKeyFromText(txt);
     if (modeKey) {
-      lastModeSwitchAt = Date.now();
-      activeModeKey = modeKey;
-      currentModeIsBreak = modeKey === "break";
-      modeDetectedOnce = true;
+      lastModeSwitchAt = Date.now(); activeModeKey = modeKey;
+      currentModeIsBreak = modeKey === "break"; modeDetectedOnce = true;
       localStorage.setItem("3m_timer_break", currentModeIsBreak ? "1" : "0");
-      stopTracking();
-      ensureModeBarEnhanced();
-      positionModePill(true);
+      stopTracking(); ensureModeBarEnhanced(); positionModePill(true);
       setTimeout(() => { lastDomSec = findDomSeconds(); }, 200);
-
-      if (modeKey === "break") {
-        triggerGlow("break");
-        showToastNotice("☕ Nghỉ ngắn 5p", "Chat đang mở — nghỉ ngơi thoải mái nhé.", "☕", "close", "#0284C7");
-      } else if (modeKey === "warmup") {
-        triggerGlow("warmup");
-        showToastNotice("🔥 5 phút khởi động", "Bấm Bắt đầu để chạy giờ và khóa chuyển.", "🔥", "close", "#D97706");
-      } else {
-        triggerGlow("focus");
-        showToastNotice("🎯 Pomodoro 25p", "Bấm Bắt đầu để chạy giờ và khóa chuyển.", "🎯", "close", "#0F766E");
-      }
+      triggerGlow(modeKey === "break" ? "break" : modeKey === "warmup" ? "warmup" : "focus");
       return;
     }
-
-    if (txt.includes("Âm thanh:")) {
-      unlockAudio();
-      return;
-    }
-
+    if (txt.includes("Âm thanh:")) { unlockAudio(); return; }
     if (/^(bắt đầu|tiếp tục|start)$/i.test(txt)) {
-      lastStartClickAt = Date.now();
-      unlockAudio();
+      lastStartClickAt = Date.now(); unlockAudio();
       setTimeout(() => {
         const sec = findDomSeconds();
-        if (sec && sec > 0) {
-          startTracking(sec);
-          triggerGlow(currentModeIsBreak ? "break" : activeModeKey === "warmup" ? "warmup" : "focus");
-        }
+        if (sec && sec > 0) { startTracking(sec); triggerGlow(currentModeIsBreak ? "break" : activeModeKey === "warmup" ? "warmup" : "focus"); }
       }, 180);
       return;
     }
-
     if (/^(tạm dừng|đặt lại|hoàn tất|pause)$/i.test(txt)) {
-      stopTracking();
-      setTimeout(() => { lastDomSec = findDomSeconds(); }, 180);
-      return;
+      stopTracking(); setTimeout(() => { lastDomSec = findDomSeconds(); }, 180); return;
     }
-
     if (/^[-−+][15]$/.test(txt) && endTime) {
-      setTimeout(() => {
-        const sec = findDomSeconds();
-        if (sec && sec > 0) startTracking(sec);
-        lastDomSec = sec;
-      }, 150);
+      setTimeout(() => { const sec = findDomSeconds(); if (sec && sec > 0) startTracking(sec); lastDomSec = sec; }, 150);
     }
   });
 
-  window.dismissSyncBar = () => {
-    syncBarDismissed = true;
-    syncBar.style.display = "none";
-  };
-
-  window.cancelTracking = () => {
-    stopTracking();
-  };
-
-  window.pauseAndUnlockChat = () => {
-    const pauseBtn = findButtonByRegex(/^(tạm dừng|pause)$/i);
-    if (pauseBtn) pauseBtn.click();
-    stopTracking();
-  };
-
+  window.dismissSyncBar = () => { syncBarDismissed = true; syncBar.style.display = "none"; };
+  window.cancelTracking = () => stopTracking();
+  window.pauseAndUnlockChat = () => { findButtonByRegex(/^(tạm dừng|pause)$/i)?.click(); stopTracking(); };
   window.syncTimerNow = async () => {
     if (!endTime || isAutoSyncing) return;
     isAutoSyncing = true;
     try {
-      const minus5 = findButtonByRegex(/^[-−]5$/);
-      const minus1 = findButtonByRegex(/^[-−]1$/);
+      const minus5 = findButtonByRegex(/^[-−]5$/), minus1 = findButtonByRegex(/^[-−]1$/);
       let adjusted = false;
-
       for (let i = 0; i < 30; i++) {
-        const domSec = findDomSeconds();
-        const realLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
-        if (domSec === null) break;
-        const diff = domSec - realLeft;
-        if (diff < 45) break;
-
-        if (diff >= 285 && minus5) {
-          minus5.click();
-          await new Promise(r => setTimeout(r, 120));
-          const after = findDomSeconds();
-          if (after === null || after >= domSec - 100) break;
+        const domSec = findDomSeconds(), realLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+        if (domSec === null || domSec - realLeft < 45) break;
+        if (domSec - realLeft >= 285 && minus5) {
+          minus5.click(); await new Promise((r) => setTimeout(r, 120));
+          const after = findDomSeconds(); if (after === null || after >= domSec - 100) break;
           adjusted = true;
         } else if (minus1) {
-          minus1.click();
-          await new Promise(r => setTimeout(r, 120));
-          const after = findDomSeconds();
-          if (after === null || after >= domSec - 20) break;
+          minus1.click(); await new Promise((r) => setTimeout(r, 120));
+          const after = findDomSeconds(); if (after === null || after >= domSec - 20) break;
           adjusted = true;
-        } else {
-          break;
-        }
+        } else break;
       }
-
       lastDomSec = findDomSeconds();
       if (!adjusted) {
         syncText.textContent = "⏱️ Giờ thật: " + formatMMSS((endTime - Date.now()) / 1000) + " (nút -1/-5 không chỉnh lúc đang chạy)";
         syncBtn.style.display = "none";
       }
-    } finally {
-      isAutoSyncing = false;
-    }
+    } finally { isAutoSyncing = false; }
   };
 
   function checkRealTime() {
     if (isAutoSyncing || isAutoSwitchingMode) return;
     syncModeBarGeometryIfNeeded();
-
-    const domSec = findDomSeconds();
-    const runState = getTimerRunState();
-
-    // Nhận diện hết giờ hoặc bắt đầu đếm tự động (chỉ khi giảm đúng 1–2 giây)
+    const domSec = findDomSeconds(), runState = getTimerRunState();
     if (domSec !== null && lastDomSec !== null && domSec !== lastDomSec) {
-      const drop = lastDomSec - domSec;
-      const recentlySwitched = Date.now() - lastModeSwitchAt < 1200;
-
-      if (endTime && !recentlySwitched && ((domSec === 0 && lastDomSec > 0) || (lastDomSec === 1 && domSec > 1))) {
-        lastDomSec = domSec;
-        handleSessionFinished(false);
-        return;
+      const drop = lastDomSec - domSec, recent = Date.now() - lastModeSwitchAt < 1200;
+      if (endTime && !recent && ((domSec === 0 && lastDomSec > 0) || (lastDomSec === 1 && domSec > 1))) {
+        lastDomSec = domSec; handleSessionFinished(false); return;
       }
-
-      if (!endTime && !recentlySwitched && (drop === 1 || drop === 2) && runState !== "stopped" && !hasPausedLabel()) {
-        startTracking(domSec);
-      }
+      if (!endTime && !recent && (drop === 1 || drop === 2) && runState !== "stopped" && !hasPausedLabel()) startTracking(domSec);
     }
     if (domSec !== null) lastDomSec = domSec;
-
-    if (!endTime) {
-      syncBar.style.display = "none";
-      updateModeBarUI();
-      return;
-    }
-
-    if (!restoredSession && Date.now() - lastStartClickAt > 1200 && (hasPausedLabel() || runState === "stopped")) {
-      stopTracking();
-      return;
-    }
-
+    if (!endTime) { syncBar.style.display = "none"; updateModeBarUI(); return; }
+    if (!restoredSession && Date.now() - lastStartClickAt > 1200 && (hasPausedLabel() || runState === "stopped")) { stopTracking(); return; }
     const realLeft = Math.round((endTime - Date.now()) / 1000);
-    if (realLeft <= 0) {
-      const wasFrozen = domSec !== null && domSec > 2;
-      handleSessionFinished(wasFrozen);
-      return;
-    }
-
-    updateLockUI();
-    updateModeBarUI();
-
+    if (realLeft <= 0) { handleSessionFinished(domSec !== null && domSec > 2); return; }
+    updateLockUI(); updateModeBarUI();
     if (syncBarDismissed) return;
     const drift = domSec !== null ? domSec - realLeft : 0;
     if (restoredSession || drift >= 4) {
       syncBar.style.display = "flex";
-      const labelPrefix = restoredSession && drift < 4 ? "⏱️ Phiên đang chạy • còn " : "⏱️ Giờ thật còn ";
-      const driftNote = drift >= 4
-        ? ` (lệch ${drift >= 60 ? Math.floor(drift / 60) + "p" : ""}${drift % 60}s)`
-        : "";
-      syncText.textContent = labelPrefix + formatMMSS(realLeft) + driftNote;
+      syncText.textContent = (restoredSession && drift < 4 ? "⏱️ Phiên đang chạy • còn " : "⏱️ Giờ thật còn ") + formatMMSS(realLeft) + (drift >= 4 ? ` (lệch ${drift >= 60 ? Math.floor(drift / 60) + "p" : ""}${drift % 60}s)` : "");
       syncBtn.style.display = drift >= 50 ? "inline-block" : "none";
-    } else {
-      syncBar.style.display = "none";
-    }
+    } else syncBar.style.display = "none";
   }
 
   ensureModeBarEnhanced();
   setInterval(checkRealTime, 250);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkRealTime();
-  });
-  window.addEventListener("pageshow", () => {
-    ensureModeBarEnhanced();
-    positionModePill(false);
-    checkRealTime();
-  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkRealTime(); runSweep(); } });
+  window.addEventListener("pageshow", () => { ensureModeBarEnhanced(); positionModePill(false); runSweep(); checkRealTime(); });
   window.addEventListener("focus", checkRealTime);
   updateLockUI();
 
   // ===== Firebase Real-time Chat =====
-  let myUid = localStorage.getItem("3m_chat_uid");
-  if (!myUid) {
-    myUid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    localStorage.setItem("3m_chat_uid", myUid);
-  }
-
   let currentRoom = localStorage.getItem("3m_chat_room") || "nhom4";
   let currentName = localStorage.getItem("3m_chat_name") || "";
-  let isOwner = false;
-  let joinedRoom = null;
-  let isDeletingSelf = false;
-  let activeMsgRef = null;
-  let activeMembersRef = null;
-  let activeKickRef = null;
-  let activeMetaRef = null;
+  let isOwner = false, joinedRoom = null, isDeletingSelf = false;
+  let activeMsgRef = null, activeMembersRef = null, activeKickRef = null, activeMetaRef = null;
   const pageOpenedAt = Date.now();
-
-  nameInput.value = currentName;
-  roomInput.value = currentRoom;
+  nameInput.value = currentName; roomInput.value = currentRoom;
 
   async function hashPass(str) {
     const clean = (str || "").trim();
     if (!clean) return "";
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
-
-  function safeRoomKey(raw) {
-    return (raw || "nhom4").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "nhom4";
-  }
-
+  function safeRoomKey(raw) { return (raw || "nhom4").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "nhom4"; }
   function showStatus(text, isError = false) {
     const div = document.createElement("div");
-    div.style.textAlign = "center";
-    div.style.fontSize = "12px";
-    div.style.margin = "8px 0";
-    div.style.padding = "6px 10px";
-    div.style.borderRadius = "8px";
-    div.style.background = isError ? "#FEE2E2" : "#E5E7EB";
-    div.style.color = isError ? "#991B1B" : "#374151";
-    div.textContent = text;
-    msgBox.appendChild(div);
-    msgBox.scrollTop = msgBox.scrollHeight;
+    div.style.cssText = `text-align:center;font-size:12px;margin:8px 0;padding:6px 10px;border-radius:8px;background:${isError ? "#FEE2E2" : "#E5E7EB"};color:${isError ? "#991B1B" : "#374151"};`;
+    div.textContent = text; msgBox.appendChild(div); msgBox.scrollTop = msgBox.scrollHeight;
   }
-
   function showNotification(data) {
     if (isChatLocked()) return;
-    const sender = data.name || "Ẩn danh";
-    const text = data.text || "";
-    showToastNotice(`${sender} (${joinedRoom || currentRoom})`, text, "💬", "chat", currentModeIsBreak ? "#0284C7" : "#0F766E");
+    showToastNotice(`${data.name || "Ẩn danh"} (${joinedRoom || currentRoom})`, data.text || "", "💬", "chat", currentModeIsBreak ? "#0284C7" : "#0F766E");
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-      new Notification(`3M Focus • ${sender}`, { body: text, icon: "icon.jpg.JPEG" });
+      new Notification(`3M Focus • ${data.name || "Ẩn danh"}`, { body: data.text || "" });
     }
   }
-
   function requestNotiPermission() {
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
-    }
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
   }
-
   function disconnectListeners() {
-    if (activeMsgRef) { off(activeMsgRef); activeMsgRef = null; }
-    if (activeMembersRef) { off(activeMembersRef); activeMembersRef = null; }
-    if (activeKickRef) { off(activeKickRef); activeKickRef = null; }
-    if (activeMetaRef) { off(activeMetaRef); activeMetaRef = null; }
-    joinedRoom = null;
-    isOwner = false;
-    membersBtn.style.display = "none";
-    memberPanel.style.display = "none";
-    deleteRoomBtn.style.display = "none";
+    [activeMsgRef, activeMembersRef, activeKickRef, activeMetaRef].forEach((r) => { if (r) off(r); });
+    activeMsgRef = activeMembersRef = activeKickRef = activeMetaRef = null;
+    joinedRoom = null; isOwner = false;
+    membersBtn.style.display = "none"; memberPanel.style.display = "none"; deleteRoomBtn.style.display = "none";
   }
-
-  window.openChatFromToast = () => {
-    toast.style.display = "none";
-    if (toastAction === "chat" && !isChatOpen()) window.toggleChatBox();
-  };
-
-  window.toggleMemberPanel = () => {
-    memberPanel.style.display = memberPanel.style.display === "none" ? "block" : "none";
-  };
-
+  window.openChatFromToast = () => { toast.style.display = "none"; if (toastAction === "chat" && !isChatOpen()) window.toggleChatBox(); };
+  window.toggleMemberPanel = () => { memberPanel.style.display = memberPanel.style.display === "none" ? "block" : "none"; };
   window.toggleChatBox = () => {
     const opening = !isChatOpen();
     modal.style.display = opening ? "flex" : "none";
     if (opening) {
       updateLockUI();
-      if (!isChatLocked()) {
-        unreadCount = 0;
-        updateBadge();
-        toast.style.display = "none";
-        requestNotiPermission();
-        msgBox.scrollTop = msgBox.scrollHeight;
-      }
+      if (!isChatLocked()) { unreadCount = 0; updateBadge(); toast.style.display = "none"; requestNotiPermission(); msgBox.scrollTop = msgBox.scrollHeight; }
     }
   };
-
   function renderMsg(data) {
-    if (data.system) {
-      showStatus(data.text || "");
-      return;
-    }
+    if (data.system) return showStatus(data.text || "");
     const isMe = data.uid === myUid || (!data.uid && data.name === currentName && currentName !== "");
     const wrap = document.createElement("div");
-    wrap.style.display = "flex";
-    wrap.style.flexDirection = "column";
-    wrap.style.alignItems = isMe ? "flex-end" : "flex-start";
-
+    wrap.style.cssText = `display:flex;flex-direction:column;align-items:${isMe ? "flex-end" : "flex-start"};`;
     const meta = document.createElement("div");
-    meta.style.fontSize = "11px";
-    meta.style.color = "#6B7280";
-    meta.style.marginBottom = "2px";
+    meta.style.cssText = "font-size:11px;color:#6B7280;margin-bottom:2px;";
     const t = data.time ? new Date(data.time).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
-    const crown = data.isOwner ? "👑 " : "";
-    meta.textContent = `${crown}${data.name || "Ẩn danh"} • ${t}`;
-
+    meta.textContent = `${data.isOwner ? "👑 " : ""}${data.name || "Ẩn danh"} • ${t}`;
     const bubble = document.createElement("div");
-    bubble.style.maxWidth = "80%";
-    bubble.style.padding = "8px 12px";
-    bubble.style.borderRadius = isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px";
-    bubble.style.background = isMe ? "#0F766E" : "#E5E7EB";
-    bubble.style.color = isMe ? "#fff" : "#111827";
-    bubble.style.fontSize = "14px";
-    bubble.style.wordBreak = "break-word";
+    bubble.style.cssText = `max-width:80%;padding:8px 12px;border-radius:${isMe ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};background:${isMe ? "#0F766E" : "#E5E7EB"};color:${isMe ? "#fff" : "#111827"};font-size:14px;word-break:break-word;`;
     bubble.textContent = data.text || "";
-
-    wrap.appendChild(meta);
-    wrap.appendChild(bubble);
-    msgBox.appendChild(wrap);
-    msgBox.scrollTop = msgBox.scrollHeight;
+    wrap.appendChild(meta); wrap.appendChild(bubble);
+    msgBox.appendChild(wrap); msgBox.scrollTop = msgBox.scrollHeight;
   }
-
   function renderMembers(membersObj, ownerId) {
     memberList.innerHTML = "";
     const entries = Object.entries(membersObj || {});
-    if (!entries.length) {
-      memberList.innerHTML = `<div style="font-size:12px;color:#6B7280;">Chưa có thành viên nào.</div>`;
-      return;
-    }
+    if (!entries.length) { memberList.innerHTML = `<div style="font-size:12px;color:#6B7280;">Chưa có thành viên nào.</div>`; return; }
     entries.forEach(([uid, info]) => {
       const row = document.createElement("div");
-      row.style.display = "flex";
-      row.style.alignItems = "center";
-      row.style.justifyContent = "space-between";
-      row.style.gap = "8px";
-      row.style.fontSize = "13px";
-
-      const label = document.createElement("span");
-      label.textContent = `${uid === ownerId ? "👑 " : ""}${info.name || "Ẩn danh"}${uid === myUid ? " (bạn)" : ""}`;
-      label.style.color = "#111827";
-      row.appendChild(label);
-
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;";
+      const lbl = document.createElement("span");
+      lbl.textContent = `${uid === ownerId ? "👑 " : ""}${info.name || "Ẩn danh"}${uid === myUid ? " (bạn)" : ""}`;
+      lbl.style.color = "#111827";
+      row.appendChild(lbl);
       if (isOwner && uid !== myUid) {
         const kickBtn = document.createElement("button");
         kickBtn.textContent = "Kick";
-        kickBtn.style.background = "#EF4444";
-        kickBtn.style.color = "#fff";
-        kickBtn.style.border = "none";
-        kickBtn.style.borderRadius = "6px";
-        kickBtn.style.padding = "3px 10px";
-        kickBtn.style.fontSize = "12px";
-        kickBtn.style.fontWeight = "600";
-        kickBtn.style.cursor = "pointer";
+        kickBtn.style.cssText = "background:#EF4444;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;";
         kickBtn.onclick = async () => {
           if (!joinedRoom) return;
           await set(ref(db, `roomKicked/${joinedRoom}/${uid}`), Date.now());
           await remove(ref(db, `roomMembers/${joinedRoom}/${uid}`));
-          await push(ref(db, `rooms/${joinedRoom}`), {
-            system: true,
-            text: `Nhóm trưởng đã mời ${info.name || "một thành viên"} rời khỏi phòng.`,
-            time: Date.now()
-          });
+          await push(ref(db, `rooms/${joinedRoom}`), { system: true, text: `Nhóm trưởng đã mời ${info.name || "một thành viên"} rời khỏi phòng.`, time: Date.now() });
         };
         row.appendChild(kickBtn);
       }
       memberList.appendChild(row);
     });
   }
-
   deleteRoomBtn.addEventListener("click", async () => {
     if (!isOwner || !joinedRoom) return;
     const roomToDelete = joinedRoom;
-    if (!confirm(`Bạn có chắc muốn xóa toàn bộ nhóm "${roomToDelete}" và tất cả tin nhắn?`)) return;
-
+    if (!confirm(`Bạn có chắc muốn xóa toàn bộ nhóm "${roomToDelete}"?`)) return;
     try {
       isDeletingSelf = true;
-      await Promise.all([
-        remove(ref(db, `rooms/${roomToDelete}`)),
-        remove(ref(db, `roomMembers/${roomToDelete}`)),
-        remove(ref(db, `roomKicked/${roomToDelete}`)),
-        remove(ref(db, `roomMeta/${roomToDelete}`))
-      ]);
-      disconnectListeners();
-      msgBox.innerHTML = "";
-      roomLabel.textContent = "Chưa vào phòng";
+      await Promise.all(["rooms", "roomMembers", "roomKicked", "roomMeta"].map((p) => remove(ref(db, `${p}/${roomToDelete}`))));
+      disconnectListeners(); msgBox.innerHTML = ""; roomLabel.textContent = "Chưa vào phòng";
       showStatus(`Đã xóa nhóm "${roomToDelete}" thành công.`);
-    } catch {
-      showStatus("Không thể xóa nhóm. Vui lòng thử lại.", true);
-    } finally {
-      isDeletingSelf = false;
-    }
+    } catch { showStatus("Không thể xóa nhóm. Vui lòng thử lại.", true); }
+    finally { isDeletingSelf = false; }
   });
-
   async function joinRoom() {
     currentName = nameInput.value.trim() || "Bạn học";
     const room = safeRoomKey(roomInput.value);
     const passHash = await hashPass(passInput.value);
-
-    localStorage.setItem("3m_chat_name", currentName);
-    localStorage.setItem("3m_chat_room", room);
-    roomInput.value = room;
-    currentRoom = room;
-
-    disconnectListeners();
-    msgBox.innerHTML = "";
-    roomLabel.textContent = `Đang kiểm tra phòng ${room}...`;
-
+    localStorage.setItem("3m_chat_name", currentName); localStorage.setItem("3m_chat_room", room);
+    roomInput.value = room; currentRoom = room;
+    disconnectListeners(); msgBox.innerHTML = ""; roomLabel.textContent = `Đang kiểm tra phòng ${room}...`;
     try {
-      const kickSnap = await get(ref(db, `roomKicked/${room}/${myUid}`));
-      if (kickSnap.exists()) {
+      if ((await get(ref(db, `roomKicked/${room}/${myUid}`))).exists()) {
         roomLabel.textContent = `Bị chặn khỏi phòng: ${room}`;
-        showStatus("Bạn đã bị nhóm trưởng mời rời khỏi phòng này.", true);
-        return;
+        return showStatus("Bạn đã bị nhóm trưởng mời rời khỏi phòng này.", true);
       }
-
       const metaRef = ref(db, `roomMeta/${room}`);
-      const metaSnap = await get(metaRef);
-      let meta = metaSnap.val();
-
+      let meta = (await get(metaRef)).val();
       if (!meta) {
         meta = { ownerId: myUid, ownerName: currentName, passwordHash: passHash, createdAt: Date.now() };
-        await set(metaRef, meta);
-        isOwner = true;
+        await set(metaRef, meta); isOwner = true;
       } else {
         if (meta.passwordHash && meta.passwordHash !== passHash) {
           roomLabel.textContent = `Sai mật khẩu: ${room}`;
-          showStatus("Mật khẩu phòng không đúng. Vui lòng nhập lại!", true);
-          return;
+          return showStatus("Mật khẩu phòng không đúng. Vui lòng nhập lại!", true);
         }
         isOwner = meta.ownerId === myUid;
       }
-
       joinedRoom = room;
       await set(ref(db, `roomMembers/${room}/${myUid}`), { name: currentName, lastSeen: Date.now() });
-
-      const hasPass = meta.passwordHash ? " 🔒" : "";
-      roomLabel.textContent = `Phòng: ${room}${hasPass}${isOwner ? " • Nhóm trưởng 👑" : ""}`;
-      membersBtn.style.display = "inline-block";
-      deleteRoomBtn.style.display = isOwner ? "block" : "none";
-
+      roomLabel.textContent = `Phòng: ${room}${meta.passwordHash ? " 🔒" : ""}${isOwner ? " • Nhóm trưởng 👑" : ""}`;
+      membersBtn.style.display = "inline-block"; deleteRoomBtn.style.display = isOwner ? "block" : "none";
       activeMetaRef = ref(db, `roomMeta/${room}`);
       onValue(activeMetaRef, (snap) => {
         if (!snap.exists() && joinedRoom === room && !isDeletingSelf) {
-          disconnectListeners();
-          msgBox.innerHTML = "";
-          roomLabel.textContent = "Nhóm đã bị xóa";
+          disconnectListeners(); msgBox.innerHTML = ""; roomLabel.textContent = "Nhóm đã bị xóa";
           showStatus("Nhóm này đã bị nhóm trưởng xóa.", true);
         }
       });
-
       activeKickRef = ref(db, `roomKicked/${room}/${myUid}`);
       onValue(activeKickRef, (snap) => {
         if (snap.exists() && joinedRoom === room) {
-          disconnectListeners();
-          msgBox.innerHTML = "";
-          roomLabel.textContent = `Đã bị mời rời phòng: ${room}`;
+          disconnectListeners(); msgBox.innerHTML = ""; roomLabel.textContent = `Đã bị mời rời phòng: ${room}`;
           showStatus("Bạn đã bị nhóm trưởng mời rời khỏi phòng này.", true);
         }
       });
-
       activeMembersRef = ref(db, `roomMembers/${room}`);
-      onValue(activeMembersRef, (snap) => {
-        renderMembers(snap.val(), meta.ownerId);
-      });
-
+      onValue(activeMembersRef, (snap) => renderMembers(snap.val(), meta.ownerId));
       activeMsgRef = query(ref(db, `rooms/${room}`), limitToLast(60));
       onChildAdded(activeMsgRef, (snap) => {
-        const data = snap.val();
-        if (!data) return;
+        const data = snap.val(); if (!data) return;
         renderMsg(data);
-
-        const isNewMessage = data.time && data.time > pageOpenedAt;
-        const isFromOther = data.uid !== myUid && !data.system;
-        if (isNewMessage && isFromOther) {
-          if (isChatLocked()) {
-            unreadCount += 1;
-            updateBadge();
-          } else if (!isChatOpen() || document.hidden) {
-            unreadCount += 1;
-            updateBadge();
-            showNotification(data);
-          }
+        if (data.time && data.time > pageOpenedAt && data.uid !== myUid && !data.system) {
+          if (isChatLocked()) { unreadCount++; updateBadge(); }
+          else if (!isChatOpen() || document.hidden) { unreadCount++; updateBadge(); showNotification(data); }
         }
       });
-
       requestNotiPermission();
-    } catch {
-      roomLabel.textContent = "Lỗi kết nối";
-      showStatus("Không kết nối được phòng chat. Thử tải lại trang.", true);
-    }
+    } catch { roomLabel.textContent = "Lỗi kết nối"; showStatus("Không kết nối được phòng chat. Thử tải lại trang.", true); }
   }
-
   joinBtn.addEventListener("click", joinRoom);
-
   chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (isChatLocked()) return;
-    const text = chatInput.value.trim();
-    if (!text) return;
-    if (!joinedRoom) {
-      showStatus("Hãy nhập tên, mã phòng (và mật khẩu nếu có) rồi bấm Vào trước.", true);
-      return;
-    }
-    await push(ref(db, `rooms/${joinedRoom}`), {
-      uid: myUid,
-      name: currentName,
-      isOwner,
-      text,
-      time: Date.now()
-    });
+    const text = chatInput.value.trim(); if (!text) return;
+    if (!joinedRoom) return showStatus("Hãy nhập tên, mã phòng rồi bấm Vào trước.", true);
+    await push(ref(db, `rooms/${joinedRoom}`), { uid: myUid, name: currentName, isOwner, text, time: Date.now() });
     chatInput.value = "";
   });
 </script>
-<!-- === /3M Focus Unified Upgrade v3 === -->
+<!-- === /3M Focus Unified Upgrade v5 === -->
 </html>
