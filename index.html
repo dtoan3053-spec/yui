@@ -2182,119 +2182,127 @@
     });
   </script>
 </body>
-  <!-- === 3M Focus Admin Mode === -->
+  <!-- === 3M Focus Admin Mode v2 === -->
 <script type="module">
-  import { getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getDatabase, ref, remove, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-  const ADMIN_PASS = "quyet2k8"; // Đổi mật khẩu Admin của bạn tại đây
+  const ADMIN_PASS = "minhquyet2026"; // Đổi mật khẩu Admin của bạn tại đây
   const KEY = "3m_is_admin";
 
-  const app = getApps()[0];
-  if (!app) {
-    console.warn("Chưa tìm thấy Firebase app v5");
-  } else {
-    const db = getDatabase(app);
+  const firebaseConfig = {
+    apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
+    authDomain: "chat-ab141.firebaseapp.com",
+    databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
+    projectId: "chat-ab141",
+    storageBucket: "chat-ab141.firebasestorage.app",
+    messagingSenderId: "640484474562",
+    appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
+  };
 
-    // Nút khóa Admin nhỏ gọn nằm ở góc dưới bên trái
-    const btn = document.createElement("button");
-    btn.id = "tm-admin-btn";
-    btn.type = "button";
-    btn.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:9996;padding:6px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);font-size:11px;font-weight:700;cursor:pointer;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.25);";
-    document.body.appendChild(btn);
+  const app = getApps().find((a) => a.name === "tmAdminApp")
+    || getApps()[0]
+    || initializeApp(firebaseConfig, "tmAdminApp");
+  const db = getDatabase(app);
 
-    // Khung xóa nhanh mọi phản hồi (chỉ hiện khi bật Admin)
-    const panel = document.createElement("div");
-    panel.id = "tm-admin-panel";
-    panel.style.cssText = "display:none;position:fixed;inset:0;z-index:10005;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
-    panel.innerHTML = `
-      <div style="width:100%;max-width:420px;max-height:78vh;background:#1E293B;color:#F8FAFC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #2DD4BF;">
-        <div style="padding:12px 14px;background:#0F766E;display:flex;align-items:center;justify-content:space-between;">
-          <b style="font-size:14px;">🛡️ Quản lý phản hồi (Admin)</b>
-          <button id="tm-admin-close" type="button" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;">Đóng</button>
-        </div>
-        <div id="tm-admin-list" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
-        <div style="padding:10px 12px;border-top:1px solid #334155;">
-          <button id="tm-admin-logout" type="button" style="width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;">Đăng xuất Admin</button>
-        </div>
+  // Nút Admin luôn hiện ở góc dưới bên trái
+  const btn = document.createElement("button");
+  btn.id = "tm-admin-btn";
+  btn.type = "button";
+  btn.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:9999;padding:7px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.5);font-size:12px;font-weight:700;cursor:pointer;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.3);";
+  document.body.appendChild(btn);
+
+  const panel = document.createElement("div");
+  panel.id = "tm-admin-panel";
+  panel.style.cssText = "display:none;position:fixed;inset:0;z-index:10005;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
+  panel.innerHTML = `
+    <div style="width:100%;max-width:420px;max-height:78vh;background:#1E293B;color:#F8FAFC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #2DD4BF;">
+      <div style="padding:12px 14px;background:#0F766E;display:flex;align-items:center;justify-content:space-between;">
+        <b style="font-size:14px;">🛡️ Quản lý phản hồi (Admin)</b>
+        <button id="tm-admin-close" type="button" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;">Đóng</button>
       </div>
-    `;
-    document.body.appendChild(panel);
+      <div id="tm-admin-list" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
+      <div style="padding:10px 12px;border-top:1px solid #334155;">
+        <button id="tm-admin-logout" type="button" style="width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;">Đăng xuất Admin</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(panel);
 
-    const listEl = panel.querySelector("#tm-admin-list");
-    const isAdmin = () => localStorage.getItem(KEY) === "1";
+  const listEl = panel.querySelector("#tm-admin-list");
+  const isAdmin = () => localStorage.getItem(KEY) === "1";
 
-    function updateBtn() {
-      if (isAdmin()) {
-        btn.textContent = "🛡️ Admin: BẬT";
-        btn.style.background = "#0F766E";
-        btn.style.color = "#FFFFFF";
-      } else {
-        btn.textContent = "🔑 Admin";
-        btn.style.background = "#1E293B";
-        btn.style.color = "#E2E8F0";
-      }
+  function updateBtn() {
+    if (isAdmin()) {
+      btn.textContent = "🛡️ Admin: BẬT";
+      btn.style.background = "#0F766E";
+      btn.style.color = "#FFFFFF";
+    } else {
+      btn.textContent = "🔑 Admin";
+      btn.style.background = "#1E293B";
+      btn.style.color = "#E2E8F0";
     }
-
-    function loadFeedbacks() {
-      onValue(query(ref(db, "feedbacks"), limitToLast(200)), (snap) => {
-        if (!isAdmin()) return;
-        listEl.innerHTML = "";
-        const val = snap.val();
-        if (!val) {
-          listEl.innerHTML = `<div style="text-align:center;font-size:13px;opacity:0.75;padding:12px;">Chưa có phản hồi nào.</div>`;
-          return;
-        }
-        Object.entries(val)
-          .sort((a, b) => (b[1]?.time || 0) - (a[1]?.time || 0))
-          .forEach(([key, item]) => {
-            const row = document.createElement("div");
-            row.style.cssText = "padding:10px;border-radius:10px;background:#0F172A;border:1px solid #334155;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;";
-            const info = document.createElement("div");
-            info.style.cssText = "min-width:0;flex:1;font-size:12px;line-height:1.4;";
-            info.innerHTML = `<b>${(item.name || "Ẩn danh")}</b> ${item.rating ? "• " + item.rating : ""}<br><span style="opacity:0.85;white-space:pre-wrap;word-break:break-word;"></span>`;
-            info.querySelector("span").textContent = item.text || "(Chỉ gửi đánh giá)";
-
-            const del = document.createElement("button");
-            del.type = "button";
-            del.textContent = "Xóa";
-            del.style.cssText = "background:#EF4444;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;";
-            del.onclick = async () => {
-              if (!confirm("Xóa phản hồi này cho tất cả mọi người?")) return;
-              await remove(ref(db, `feedbacks/${key}`));
-            };
-
-            row.appendChild(info);
-            row.appendChild(del);
-            listEl.appendChild(row);
-          });
-      });
-    }
-
-    btn.addEventListener("click", () => {
-      if (!isAdmin()) {
-        const pw = prompt("Nhập mật khẩu Admin:");
-        if (pw === null) return;
-        if (pw !== ADMIN_PASS) return alert("Sai mật khẩu Admin!");
-        localStorage.setItem(KEY, "1");
-        updateBtn();
-      }
-      panel.style.display = "flex";
-      loadFeedbacks();
-    });
-
-    panel.querySelector("#tm-admin-close").onclick = () => { panel.style.display = "none"; };
-    panel.querySelector("#tm-admin-logout").onclick = () => {
-      localStorage.removeItem(KEY);
-      panel.style.display = "none";
-      updateBtn();
-    };
-    panel.addEventListener("click", (e) => { if (e.target === panel) panel.style.display = "none"; });
-
-    updateBtn();
   }
+
+  function loadFeedbacks() {
+    onValue(query(ref(db, "feedbacks"), limitToLast(200)), (snap) => {
+      if (!isAdmin()) return;
+      listEl.innerHTML = "";
+      const val = snap.val();
+      if (!val) {
+        listEl.innerHTML = `<div style="text-align:center;font-size:13px;opacity:0.75;padding:12px;">Chưa có phản hồi nào.</div>`;
+        return;
+      }
+      Object.entries(val)
+        .sort((a, b) => (b[1]?.time || 0) - (a[1]?.time || 0))
+        .forEach(([key, item]) => {
+          const row = document.createElement("div");
+          row.style.cssText = "padding:10px;border-radius:10px;background:#0F172A;border:1px solid #334155;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;";
+          const info = document.createElement("div");
+          info.style.cssText = "min-width:0;flex:1;font-size:12px;line-height:1.4;";
+          info.innerHTML = `<b></b> ${item.rating ? "• " + item.rating : ""}<br><span style="opacity:0.85;white-space:pre-wrap;word-break:break-word;"></span>`;
+          info.querySelector("b").textContent = item.name || "Ẩn danh";
+          info.querySelector("span").textContent = item.text || "(Chỉ gửi đánh giá)";
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "Xóa";
+          del.style.cssText = "background:#EF4444;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;";
+          del.onclick = async () => {
+            if (!confirm("Xóa phản hồi này cho tất cả mọi người?")) return;
+            await remove(ref(db, `feedbacks/${key}`));
+          };
+
+          row.appendChild(info);
+          row.appendChild(del);
+          listEl.appendChild(row);
+        });
+    });
+  }
+
+  btn.addEventListener("click", () => {
+    if (!isAdmin()) {
+      const pw = prompt("Nhập mật khẩu Admin:");
+      if (pw === null) return;
+      if (pw !== ADMIN_PASS) return alert("Sai mật khẩu Admin!");
+      localStorage.setItem(KEY, "1");
+      updateBtn();
+    }
+    panel.style.display = "flex";
+    loadFeedbacks();
+  });
+
+  panel.querySelector("#tm-admin-close").onclick = () => { panel.style.display = "none"; };
+  panel.querySelector("#tm-admin-logout").onclick = () => {
+    localStorage.removeItem(KEY);
+    panel.style.display = "none";
+    updateBtn();
+  };
+  panel.addEventListener("click", (e) => { if (e.target === panel) panel.style.display = "none"; });
+
+  updateBtn();
 </script>
-<!-- === /3M Focus Admin Mode === -->
+<!-- === /3M Focus Admin Mode v2 === -->
   <!-- === 3M Focus Unified Upgrade v5 (Instant Hide + Feedback + Full Guide + Chat) === -->
 <style id="3m-upgrade-styles">
   @keyframes tmGlowBreak {
