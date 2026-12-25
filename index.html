@@ -4236,5 +4236,153 @@
   });
 </script>
 <!-- === /3M Focus Unified Upgrade v3 === -->
-</html>
+<!-- === 3M Focus Anti-Flash Hide === -->
+<script>
+(() => {
+  if (window.__tmAntiFlashLoaded) return;
+  window.__tmAntiFlashLoaded = true;
+
+  const OWN_SEL = "#tm-saved-feedback-box, #tm-fb-toast, #chat-modal, #chat-toast, #chat-fab, #focus-sync-bar, #focus-done-overlay";
+  const KEY_RE = /mục tiêu smart dự án da02|khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi|số liệu khảo sát đầu vào|đối tượng khảo sát\s*\(\s*n\s*=\s*\d+\s*\)|nguyên nhân gây trì hoãn\s*\(\s*n\s*=\s*\d+\s*\)/i;
+
+  function hideEl(el) {
+    if (!el || (el.getAttribute("data-tm-hidden") === "1" && el.style.display === "none")) return;
+    el.setAttribute("data-tm-hidden", "1");
+    el.style.setProperty("display", "none", "important");
+  }
+
+  function sweep() {
+    if (!document.body) return;
+    const nodes = document.querySelectorAll("button, summary, details, h1, h2, h3, h4, h5, h6, div, p, span");
+
+    // Bước 1: Ẩn SMART DA02, đổi tiêu đề, ẩn phụ đề, đánh dấu 2 tiêu đề biểu đồ
+    for (const el of nodes) {
+      if (el.closest(OWN_SEL) || el.closest("[data-tm-hidden='1']")) continue;
+      const txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 450) continue;
+
+      if (/mục tiêu smart dự án da02/i.test(txt) &&
+          (el.children.length === 0 || /^(BUTTON|SUMMARY|DETAILS)$/.test(el.tagName))) {
+        let best = el;
+        let cur = el;
+        for (let i = 0; i < 8 && cur && cur !== document.body; i++) {
+          if (/^(MAIN|HEADER|NAV|BODY)$/.test(cur.tagName)) break;
+          if (cur.tagName === "DETAILS") { best = cur; break; }
+          const t = (cur.textContent || "").trim();
+          if (t.length > 450) break;
+          if (/(bắt đầu|đặt lại|hoàn tất|bảng việc|giảm trì hoãn)/i.test(t)) break;
+          if (cur.querySelector("textarea, form, #tm-saved-feedback-box")) break;
+          if (/mục tiêu smart dự án da02/i.test(t) && /(35 phiếu|mô hình 3m|sprint agile)/i.test(t)) {
+            best = cur;
+          }
+          cur = cur.parentElement;
+        }
+        hideEl(best);
+        continue;
+      }
+
+      if (txt.length > 110) continue;
+
+      if (el.getAttribute("data-tm-fb-anchor") !== "1" &&
+          /khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i.test(txt)) {
+        if (el.children.length === 0) {
+          el.textContent = "Phản hồi dùng thử";
+          el.setAttribute("data-tm-fb-anchor", "1");
+        } else {
+          for (const child of el.childNodes) {
+            if (child.nodeType === 3 && /khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i.test(child.nodeValue || "")) {
+              child.nodeValue = child.nodeValue.replace(/khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i, "Phản hồi dùng thử");
+              el.setAttribute("data-tm-fb-anchor", "1");
+            }
+          }
+        }
+        continue;
+      }
+
+      if (el.children.length === 0 && /số liệu khảo sát đầu vào.*da02/i.test(txt)) {
+        hideEl(el);
+        continue;
+      }
+
+      if ((el.children.length === 0 || /^H[1-6]$/.test(el.tagName)) &&
+          (/đối tượng khảo sát\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt) ||
+           /nguyên nhân gây trì hoãn\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt))) {
+        el.setAttribute("data-tm-survey-heading", "1");
+      }
+    }
+
+    // Bước 2: Ẩn trọn từng khung biểu đồ N = 35
+    document.querySelectorAll("[data-tm-survey-heading='1']").forEach((hEl) => {
+      if (hEl.closest("[data-tm-survey-card='1']") || hEl.closest("[data-tm-hidden='1']")) return;
+      let best = hEl;
+      let cur = hEl.parentElement;
+      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+        if (/^(MAIN|HEADER|NAV)$/.test(cur.tagName)) break;
+        if (cur.querySelectorAll("[data-tm-survey-heading='1']").length > 1) break;
+        if (cur.querySelector("#tm-saved-feedback-box, [data-tm-fb-anchor='1'], textarea, form")) break;
+        const t = cur.textContent || "";
+        if (/(phản hồi dùng thử|gửi phản hồi|lưu phản hồi|ý kiến đóng góp)/i.test(t)) break;
+        best = cur;
+        cur = cur.parentElement;
+      }
+      best.setAttribute("data-tm-survey-card", "1");
+      hideEl(best);
+    });
+  }
+
+  let busy = false;
+  const run = () => {
+    if (busy) return;
+    busy = true;
+    obs.disconnect();
+    try {
+      sweep();
+    } finally {
+      obs.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["style", "class", "hidden"]
+      });
+      busy = false;
+    }
+  };
+
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      const t = m.target;
+      if (t && t.nodeType === 1 && t.closest && t.closest(OWN_SEL)) continue;
+      if (m.type === "attributes") {
+        if (t && t.nodeType === 1 && t.getAttribute("data-tm-hidden") === "1" && t.style.display !== "none") {
+          run();
+          return;
+        }
+        continue;
+      }
+      if (m.type === "characterData") {
+        if (t.parentElement && t.parentElement.closest && t.parentElement.closest(OWN_SEL)) continue;
+        if (!KEY_RE.test(t.nodeValue || "")) continue;
+        run();
+        return;
+      }
+      if (m.addedNodes && m.addedNodes.length > 0) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && n.matches && n.matches(OWN_SEL)) continue;
+          if (KEY_RE.test(n.textContent || "")) {
+            run();
+            return;
+          }
+        }
+      }
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run, { once: true });
+  }
+  run();
+})();
+</script>
+<!-- === /3M Focus Anti-Flash Hide === -->
 </html>
