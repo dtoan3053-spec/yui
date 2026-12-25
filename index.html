@@ -2182,6 +2182,255 @@
     });
   </script>
 </body>
+  <!-- === 3M Focus Replace Header with Daily Flame Streak === -->
+<style id="tm-streak-style">
+  #tm-streak-bar {
+    position: sticky;
+    top: 0;
+    z-index: 9980;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #FFFFFF;
+    color: #111827;
+    border-bottom: 1px solid #E5E7EB;
+    box-sizing: border-box;
+  }
+  #tm-streak-bar.tm-dark {
+    background: #0F172A;
+    color: #F8FAFC;
+    border-bottom-color: #1E293B;
+  }
+  #tm-streak-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    background: rgba(249, 115, 22, 0.10);
+    color: #C2410C;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.2s ease, background-color 0.25s ease;
+  }
+  #tm-streak-bar.tm-dark #tm-streak-pill {
+    color: #FB923C;
+    background: rgba(249, 115, 22, 0.16);
+  }
+  #tm-streak-pill.tm-inactive {
+    border-color: #CBD5E1;
+    background: rgba(148, 163, 184, 0.12);
+    color: #64748B;
+  }
+  #tm-streak-pill.tm-pop {
+    transform: scale(1.08);
+  }
+  #tm-streak-flame {
+    font-size: 18px;
+    line-height: 1;
+    display: inline-block;
+    transition: filter 0.25s ease, transform 0.25s ease;
+  }
+  #tm-streak-pill.tm-inactive #tm-streak-flame {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  #tm-streak-sub {
+    font-size: 12px;
+    opacity: 0.72;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  #tm-streak-toast {
+    display: none;
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10006;
+    max-width: calc(100% - 32px);
+    background: #111827;
+    color: #F9FAFB;
+    border: 1px solid rgba(251, 146, 60, 0.55);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    text-align: center;
+  }
+  [data-tm-header-hidden="1"] {
+    display: none !important;
+  }
+</style>
+
+<div id="tm-streak-toast"></div>
+
+<script>
+(() => {
+  if (window.__tmStreakLoaded) return;
+  window.__tmStreakLoaded = true;
+
+  const STREAK_KEY = "3m_streak_count";
+  const BEST_KEY = "3m_streak_best";
+  const LAST_KEY = "3m_streak_last_date";
+  const OWN_SEL = "#tm-streak-bar, #tm-streak-toast, #chat-modal, #tm-guide-modal, #tm-admin-panel, #tm-saved-feedback-box";
+
+  function todayStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function getStreakState() {
+    const today = todayStr(0);
+    const yesterday = todayStr(-1);
+    const last = localStorage.getItem(LAST_KEY) || "";
+    let count = Number(localStorage.getItem(STREAK_KEY) || 0);
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+
+    if (last !== today && last !== yesterday) {
+      count = 0;
+    }
+    return { count, best, last, studiedToday: last === today };
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("tm-streak-toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window.__tmStreakToastTimer);
+    window.__tmStreakToastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+  }
+
+  const bar = document.createElement("div");
+  bar.id = "tm-streak-bar";
+  bar.innerHTML = `
+    <div id="tm-streak-pill" class="tm-inactive" role="button" tabindex="0">
+      <span id="tm-streak-flame">🔥</span>
+      <span id="tm-streak-count">0 ngày</span>
+    </div>
+    <div id="tm-streak-sub">Chưa học hôm nay</div>
+  `;
+
+  const pill = bar.querySelector("#tm-streak-pill");
+  const countEl = bar.querySelector("#tm-streak-count");
+  const subEl = bar.querySelector("#tm-streak-sub");
+
+  function renderStreak(pop = false) {
+    const st = getStreakState();
+    countEl.textContent = `${st.count} ngày`;
+    pill.classList.toggle("tm-inactive", !st.studiedToday);
+    subEl.textContent = st.studiedToday ? "Đã giữ chuỗi hôm nay!" : "Học để thắp lửa hôm nay";
+
+    if (pop) {
+      pill.classList.remove("tm-pop");
+      void pill.offsetWidth;
+      pill.classList.add("tm-pop");
+      setTimeout(() => pill.classList.remove("tm-pop"), 260);
+    }
+  }
+
+  function recordStudyToday() {
+    const today = todayStr(0);
+    const yesterday = todayStr(-1);
+    const last = localStorage.getItem(LAST_KEY) || "";
+    if (last === today) return; // Đã cộng hôm nay rồi
+
+    let count = Number(localStorage.getItem(STREAK_KEY) || 0);
+    count = last === yesterday ? count + 1 : 1;
+
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    if (count > best) best = count;
+
+    localStorage.setItem(STREAK_KEY, String(count));
+    localStorage.setItem(BEST_KEY, String(best));
+    localStorage.setItem(LAST_KEY, today);
+
+    renderStreak(true);
+    showToast(`🔥 Chuỗi học tập: ${count} ngày liên tiếp! (Kỷ lục: ${best} ngày)`);
+  }
+
+  pill.addEventListener("click", () => {
+    const st = getStreakState();
+    showToast(
+      st.studiedToday
+        ? `🔥 Đang giữ chuỗi ${st.count} ngày • Kỷ lục: ${st.best} ngày`
+        : `🔥 Chuỗi: ${st.count} ngày • Bấm Bắt đầu học để giữ lửa hôm nay!`
+    );
+  });
+
+  function syncTheme() {
+    const bg = getComputedStyle(document.body).backgroundColor || "";
+    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (m) {
+      const lum = (0.2126 * +m[1] + 0.7152 * +m[2] + 0.0722 * +m[3]) / 255;
+      bar.classList.toggle("tm-dark", lum < 0.5);
+    }
+  }
+
+  function replaceTopHeader() {
+    if (!document.body) return;
+    if (!document.body.contains(bar)) {
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    for (const el of document.querySelectorAll("header, div, section")) {
+      if (el.closest(OWN_SEL) || el.getAttribute("data-tm-header-hidden") === "1") continue;
+      const txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 140) continue;
+      if (/3m\s*focus/i.test(txt) && /giảm trì hoãn học tập theo mô hình 3m/i.test(txt)) {
+        // Chọn khung header ngoài cùng gọn nhất chứa cả logo + chữ
+        let target = el;
+        let cur = el.parentElement;
+        for (let i = 0; i < 2 && cur && cur !== document.body; i++) {
+          if (cur.tagName === "HEADER" && (cur.textContent || "").trim().length < 200) {
+            target = cur;
+            break;
+          }
+          cur = cur.parentElement;
+        }
+        target.setAttribute("data-tm-header-hidden", "1");
+        target.style.setProperty("display", "none", "important");
+      }
+    }
+    syncTheme();
+  }
+
+  // Tự ghi nhận khi bấm Bắt đầu / Hoàn tất (trừ khi đang ở chế độ Nghỉ ngắn)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.closest(OWN_SEL)) return;
+    const txt = (btn.textContent || "").trim();
+    if (/^(bắt đầu|tiếp tục|start|hoàn tất)$/i.test(txt)) {
+      const isBreak = localStorage.getItem("3m_timer_break") === "1";
+      if (!isBreak || /^hoàn tất$/i.test(txt)) {
+        recordStudyToday();
+      }
+    }
+    setTimeout(syncTheme, 120);
+  }, true);
+
+  renderStreak(false);
+  replaceTopHeader();
+  new MutationObserver(replaceTopHeader).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<!-- === /3M Focus Replace Header with Daily Flame Streak === -->
   <!-- === Ẩn Danh sách phản hồi với người dùng thường (Chỉ Admin xem) === -->
 <style id="tm-fb-admin-only-style">
   /* Mặc định ẩn khung Phản hồi người dùng đã lưu */
