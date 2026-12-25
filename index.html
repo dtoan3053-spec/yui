@@ -2182,7 +2182,7 @@
     });
   </script>
 </body>
-<!-- === 3M Focus Unified Upgrade v2 (Fixed Trigger + Break Transition) === -->
+<!-- === 3M Focus Unified Upgrade v3 (Sliding Mode Anim + Lock) === -->
 <style id="3m-upgrade-styles">
   @keyframes tmGlowBreak {
     0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(56, 189, 248, 0); }
@@ -2195,21 +2195,82 @@
     30% { opacity: 0.9; box-shadow: inset 0 0 55px 10px rgba(20, 184, 166, 0.35); }
     100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(20, 184, 166, 0); }
   }
+  @keyframes tmGlowWarmup {
+    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
+    30% { opacity: 0.9; box-shadow: inset 0 0 55px 10px rgba(245, 158, 11, 0.32); }
+    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
+  }
   @keyframes tmPopIn {
     0% { opacity: 0; transform: translateY(14px) scale(0.95); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
-  #focus-transition-glow.fx-break {
-    animation: tmGlowBreak 1.8s ease-out forwards;
+  @keyframes tmBtnPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(0.94); }
+    70% { transform: scale(1.03); }
+    100% { transform: scale(1); }
   }
-  #focus-transition-glow.fx-focus {
-    animation: tmGlowFocus 1.3s ease-out forwards;
+  @keyframes tmShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
   }
+  #focus-transition-glow.fx-break { animation: tmGlowBreak 1.8s ease-out forwards; }
+  #focus-transition-glow.fx-focus { animation: tmGlowFocus 1.3s ease-out forwards; }
+  #focus-transition-glow.fx-warmup { animation: tmGlowWarmup 1.3s ease-out forwards; }
   #focus-done-overlay.fx-show #focus-done-card {
     animation: tmPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  #chat-fab {
-    transition: background-color 0.25s ease, transform 0.2s ease;
+  #chat-fab { transition: background-color 0.25s ease, transform 0.2s ease; }
+
+  /* Hoạt ảnh & khóa cho thanh chuyển chế độ */
+  [data-tm-mode-bar="1"] {
+    position: relative !important;
+    overflow: visible !important;
+    isolation: isolate;
+  }
+  [data-tm-mode-btn="1"] {
+    position: relative !important;
+    z-index: 1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+    transition: color 0.25s ease, opacity 0.25s ease, filter 0.25s ease !important;
+  }
+  [data-tm-mode-btn="1"].tm-pop {
+    animation: tmBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-tm-mode-btn="1"].tm-shake {
+    animation: tmShake 0.36s ease;
+  }
+  [data-tm-mode-bar="1"][data-tm-locked="1"] [data-tm-mode-btn="1"][data-tm-mode-active="0"] {
+    opacity: 0.35 !important;
+    filter: grayscale(0.45);
+    cursor: not-allowed !important;
+  }
+  #tm-mode-lock-badge {
+    position: absolute;
+    top: -11px;
+    right: 12px;
+    z-index: 3;
+    pointer-events: none;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+    transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-tm-mode-bar="1"][data-tm-locked="1"] #tm-mode-lock-badge {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 </style>
 
@@ -2361,11 +2422,11 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  // Dọn trạng thái phiên bị kẹt từ bản v1 cũ
-  if (localStorage.getItem("3m_upgrade_ver") !== "2") {
+  // Dọn trạng thái phiên cũ khi nâng lên v3
+  if (localStorage.getItem("3m_upgrade_ver") !== "3") {
     localStorage.removeItem("3m_timer_end");
     localStorage.removeItem("3m_timer_break");
-    localStorage.setItem("3m_upgrade_ver", "2");
+    localStorage.setItem("3m_upgrade_ver", "3");
   }
 
   // ===== Elements =====
@@ -2406,7 +2467,7 @@
   const chatInput = document.getElementById("chat-input");
   const chatSendBtn = document.getElementById("chat-send-btn");
 
-  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #focus-transition-glow";
+  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #focus-transition-glow, #tm-mode-pill, #tm-mode-lock-badge";
 
   // ===== Audio (đi theo nút "Âm thanh: BẬT/TẮT" có sẵn, không tiếng tích) =====
   let audioCtx = null;
@@ -2539,10 +2600,11 @@
     window.toggleChatBox();
   });
 
-  // ===== Theo dõi thời gian thực, khóa chat & hiệu ứng chuyển chế độ =====
+  // ===== State theo dõi thời gian thực =====
   let endTime = Number(localStorage.getItem("3m_timer_end") || 0) || null;
   let currentModeIsBreak = endTime ? localStorage.getItem("3m_timer_break") === "1" : false;
-  let modePickedByUser = !!endTime;
+  let activeModeKey = currentModeIsBreak ? "break" : "pomodoro";
+  let modeDetectedOnce = !!endTime;
   let restoredSession = !!endTime;
   let syncBarDismissed = false;
   let lastStartClickAt = 0;
@@ -2557,11 +2619,314 @@
   if (endTime && Date.now() - endTime > 4 * 3600 * 1000) {
     endTime = null;
     restoredSession = false;
-    modePickedByUser = false;
     currentModeIsBreak = false;
+    activeModeKey = "pomodoro";
+    modeDetectedOnce = false;
     localStorage.removeItem("3m_timer_end");
   }
 
+  // ===== Thanh chuyển chế độ: hoạt ảnh trượt + khóa khi đang chạy =====
+  let modeBarEl = null;
+  let modePillEl = null;
+  let modeLockBadgeEl = null;
+  let modeBtns = {};
+  let lastPillAnimAt = 0;
+  let lastPillX = -1;
+  let lastPillW = -1;
+  let lastPillKey = "";
+  let lastPillDark = null;
+
+  function getModeKeyFromText(txt) {
+    const clean = (txt || "").trim();
+    if (clean.length >= 30) return null;
+    if (/nghỉ\s*ngắn/i.test(clean)) return "break";
+    if (/khởi\s*động/i.test(clean)) return "warmup";
+    if (/pomodoro/i.test(clean)) return "pomodoro";
+    return null;
+  }
+
+  function parseRgb(str) {
+    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+    if (!m) return null;
+    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+  }
+
+  function getEffectiveBgLum(el) {
+    let cur = el;
+    while (cur && cur !== document.documentElement) {
+      const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
+      if (rgb && rgb.a > 0.2) {
+        return (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+      }
+      cur = cur.parentElement;
+    }
+    const bodyRgb = parseRgb(getComputedStyle(document.body).backgroundColor);
+    if (bodyRgb && bodyRgb.a > 0.2) {
+      return (0.2126 * bodyRgb.r + 0.7152 * bodyRgb.g + 0.0722 * bodyRgb.b) / 255;
+    }
+    return 0.1;
+  }
+
+  function getPalette(key, isDark) {
+    if (isDark) {
+      if (key === "warmup") {
+        return {
+          bg: "rgba(245, 158, 11, 0.16)",
+          border: "rgba(251, 191, 36, 0.36)",
+          text: "#FBBF24",
+          restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
+          glow: "0 0 18px rgba(245, 158, 11, 0.32)"
+        };
+      }
+      if (key === "break") {
+        return {
+          bg: "rgba(56, 189, 248, 0.16)",
+          border: "rgba(56, 189, 248, 0.38)",
+          text: "#38BDF8",
+          restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
+          glow: "0 0 18px rgba(56, 189, 248, 0.34)"
+        };
+      }
+      return {
+        bg: "rgba(45, 212, 191, 0.15)",
+        border: "rgba(45, 212, 191, 0.36)",
+        text: "#2DD4BF",
+        restShadow: "0 2px 10px rgba(0, 0, 0, 0.22)",
+        glow: "0 0 18px rgba(45, 212, 191, 0.32)"
+      };
+    }
+    if (key === "warmup") {
+      return {
+        bg: "#FEF3C7",
+        border: "rgba(217, 119, 6, 0.35)",
+        text: "#B45309",
+        restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+        glow: "0 0 14px rgba(245, 158, 11, 0.28)"
+      };
+    }
+    if (key === "break") {
+      return {
+        bg: "#E0F2FE",
+        border: "rgba(2, 132, 199, 0.32)",
+        text: "#0369A1",
+        restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+        glow: "0 0 14px rgba(56, 189, 248, 0.3)"
+      };
+    }
+    return {
+      bg: "#CCFBF1",
+      border: "rgba(15, 118, 110, 0.28)",
+      text: "#0F766E",
+      restShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+      glow: "0 0 14px rgba(20, 184, 166, 0.26)"
+    };
+  }
+
+  function detectInitialMode(btnsMap) {
+    const entries = Object.entries(btnsMap);
+    // 1. Ưu tiên nút có màu nền khác biệt (như Pomodoro 25p trong ảnh)
+    const bgs = entries.map(([k, el]) => [k, getComputedStyle(el).backgroundColor]);
+    for (const [k, bg] of bgs) {
+      const rgb = parseRgb(bg);
+      const isOtherAllDiff = bgs.every(([ok, obg]) => ok === k || obg !== bg);
+      if (rgb && rgb.a > 0.04 && isOtherAllDiff) return k;
+    }
+    // 2. Dự phòng: nút có độ bão hòa màu chữ cao hơn (chữ xanh ngọc nổi trên nền xám)
+    let bestKey = "pomodoro";
+    let bestChroma = -1;
+    for (const [k, el] of entries) {
+      const rgb = parseRgb(getComputedStyle(el).color);
+      if (!rgb) continue;
+      const chroma = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
+      if (chroma > bestChroma) {
+        bestChroma = chroma;
+        bestKey = k;
+      }
+    }
+    return bestKey;
+  }
+
+  function isModeSwitchLocked() {
+    return !!endTime && endTime > Date.now();
+  }
+
+  function findModeBar() {
+    const found = {};
+    for (const b of document.querySelectorAll("button")) {
+      if (b.offsetParent === null || b.closest(OWN_UI_SELECTOR)) continue;
+      const key = getModeKeyFromText(b.textContent);
+      if (key && !found[key]) found[key] = b;
+    }
+    if (!found.warmup || !found.pomodoro || !found.break) return null;
+
+    // Tìm khung chứa chung của cả 3 nút (cùng cấp hoặc cách 1 cấp)
+    const parents = [found.pomodoro.parentElement, found.pomodoro.parentElement?.parentElement].filter(Boolean);
+    for (const p of parents) {
+      if (p.contains(found.warmup) && p.contains(found.break)) {
+        return { container: p, btns: found };
+      }
+    }
+    return null;
+  }
+
+  function positionModePill(animate = false) {
+    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null) return;
+    const activeBtn = modeBtns[activeModeKey];
+    if (!activeBtn) return;
+
+    const cRect = modeBarEl.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    if (bRect.width === 0 || bRect.height === 0) return;
+
+    const x = bRect.left - cRect.left - modeBarEl.clientLeft;
+    const y = bRect.top - cRect.top - modeBarEl.clientTop;
+    const w = bRect.width;
+    const h = bRect.height;
+    const isDark = getEffectiveBgLum(modeBarEl) < 0.5;
+    const pal = getPalette(activeModeKey, isDark);
+
+    if (modeLockBadgeEl) {
+      if (isDark) {
+        modeLockBadgeEl.style.background = "#1F2937";
+        modeLockBadgeEl.style.color = "#FBBF24";
+        modeLockBadgeEl.style.border = "1px solid rgba(251, 191, 36, 0.5)";
+      } else {
+        modeLockBadgeEl.style.background = "#FFFBEB";
+        modeLockBadgeEl.style.color = "#B45309";
+        modeLockBadgeEl.style.border = "1px solid rgba(217, 119, 6, 0.45)";
+      }
+    }
+
+    if (animate) {
+      lastPillAnimAt = Date.now();
+      modePillEl.style.transition =
+        "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.32s ease";
+    } else {
+      modePillEl.style.transition = "none";
+    }
+
+    modePillEl.style.top = y + "px";
+    modePillEl.style.height = h + "px";
+    modePillEl.style.width = w + "px";
+    modePillEl.style.transform = `translateX(${x}px)`;
+    modePillEl.style.borderRadius = getComputedStyle(activeBtn).borderRadius || "14px";
+    modePillEl.style.backgroundColor = pal.bg;
+    modePillEl.style.borderColor = pal.border;
+    modePillEl.style.boxShadow = animate ? pal.glow : pal.restShadow;
+
+    if (!animate) {
+      void modePillEl.offsetWidth;
+      modePillEl.style.transition =
+        "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.32s ease";
+    } else {
+      activeBtn.classList.remove("tm-pop");
+      void activeBtn.offsetWidth;
+      activeBtn.classList.add("tm-pop");
+      setTimeout(() => {
+        if (modePillEl) modePillEl.style.boxShadow = pal.restShadow;
+      }, 380);
+    }
+
+    Object.entries(modeBtns).forEach(([k, el]) => {
+      const isAct = k === activeModeKey;
+      el.setAttribute("data-tm-mode-active", isAct ? "1" : "0");
+      if (isAct) {
+        el.style.setProperty("color", pal.text, "important");
+      } else {
+        el.style.removeProperty("color");
+      }
+    });
+
+    lastPillX = x;
+    lastPillW = w;
+    lastPillKey = activeModeKey;
+    lastPillDark = isDark;
+  }
+
+  function updateModeBarUI() {
+    if (!modeBarEl) return;
+    const locked = isModeSwitchLocked();
+    if (locked) {
+      modeBarEl.setAttribute("data-tm-locked", "1");
+    } else {
+      modeBarEl.removeAttribute("data-tm-locked");
+    }
+    Object.values(modeBtns).forEach((el) => {
+      el.setAttribute("aria-disabled", locked ? "true" : "false");
+    });
+  }
+
+  function ensureModeBarEnhanced() {
+    const info = findModeBar();
+    if (!info) return;
+    const { container, btns } = info;
+    const isNewBar = container !== modeBarEl || !document.body.contains(modePillEl);
+    if (!isNewBar) return;
+
+    if (!modeDetectedOnce) {
+      activeModeKey = detectInitialMode(btns);
+      currentModeIsBreak = activeModeKey === "break";
+      modeDetectedOnce = true;
+    }
+
+    modeBarEl = container;
+    modeBtns = btns;
+    modeBarEl.setAttribute("data-tm-mode-bar", "1");
+
+    Object.values(modeBtns).forEach((el) => {
+      el.setAttribute("data-tm-mode-btn", "1");
+    });
+
+    modePillEl = modeBarEl.querySelector("#tm-mode-pill");
+    if (!modePillEl) {
+      modePillEl = document.createElement("div");
+      modePillEl.id = "tm-mode-pill";
+      modePillEl.style.cssText =
+        "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:0;border:1px solid transparent;border-radius:14px;box-sizing:border-box;will-change:transform,width;";
+      modeBarEl.insertBefore(modePillEl, modeBarEl.firstChild);
+    }
+
+    modeLockBadgeEl = modeBarEl.querySelector("#tm-mode-lock-badge");
+    if (!modeLockBadgeEl) {
+      modeLockBadgeEl = document.createElement("div");
+      modeLockBadgeEl.id = "tm-mode-lock-badge";
+      modeLockBadgeEl.textContent = "🔒 Đang chạy";
+      modeBarEl.appendChild(modeLockBadgeEl);
+    }
+
+    updateModeBarUI();
+    positionModePill(false);
+  }
+
+  function syncModeBarGeometryIfNeeded() {
+    ensureModeBarEnhanced();
+    if (!modeBarEl || !modePillEl || modeBarEl.offsetParent === null) return;
+    if (Date.now() - lastPillAnimAt < 450) return;
+
+    const activeBtn = modeBtns[activeModeKey];
+    if (!activeBtn) return;
+    const cRect = modeBarEl.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    if (bRect.width === 0) return;
+
+    const x = bRect.left - cRect.left - modeBarEl.clientLeft;
+    const w = bRect.width;
+    const isDark = getEffectiveBgLum(modeBarEl) < 0.5;
+    if (
+      Math.abs(x - lastPillX) > 1.5 ||
+      Math.abs(w - lastPillW) > 1.5 ||
+      lastPillKey !== activeModeKey ||
+      lastPillDark !== isDark
+    ) {
+      positionModePill(false);
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    setTimeout(() => positionModePill(false), 120);
+  });
+
+  // ===== Helper đồng hồ & hiệu ứng =====
   function toSeconds(mmss) {
     const [m, s] = mmss.split(":").map(Number);
     return m * 60 + s;
@@ -2577,8 +2942,7 @@
   function findDomSeconds() {
     let bestText = null;
     let bestSize = -1;
-    const nodes = document.querySelectorAll("div, span, p, h1, h2, h3");
-    for (const el of nodes) {
+    for (const el of document.querySelectorAll("div, span, p, h1, h2, h3")) {
       if (el.children.length > 0 || el.offsetParent === null) continue;
       if (el.closest(OWN_UI_SELECTOR)) continue;
       const txt = (el.textContent || "").trim();
@@ -2603,8 +2967,7 @@
   }
 
   function hasPausedLabel() {
-    const nodes = document.querySelectorAll("div, span, p");
-    for (const el of nodes) {
+    for (const el of document.querySelectorAll("div, span, p")) {
       if (el.children.length > 0 || el.offsetParent === null) continue;
       if (el.closest(OWN_UI_SELECTOR)) continue;
       if (/^đang tạm dừng$/i.test((el.textContent || "").trim())) return true;
@@ -2629,9 +2992,11 @@
   }
 
   function triggerGlow(kind) {
-    glowEl.classList.remove("fx-break", "fx-focus");
+    glowEl.classList.remove("fx-break", "fx-focus", "fx-warmup");
     void glowEl.offsetWidth;
-    glowEl.classList.add(kind === "break" ? "fx-break" : "fx-focus");
+    if (kind === "break") glowEl.classList.add("fx-break");
+    else if (kind === "warmup") glowEl.classList.add("fx-warmup");
+    else glowEl.classList.add("fx-focus");
   }
 
   function showToastNotice(title, body, icon = "💬", action = "chat", accent = "#0F766E") {
@@ -2642,17 +3007,7 @@
     toastAction = action;
     toast.style.display = "flex";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3800);
-  }
-
-  function triggerModeEffect(mode, title, body) {
-    if (mode === "break") {
-      triggerGlow("break");
-      showToastNotice(title, body, "☕", "close", "#0284C7");
-    } else {
-      triggerGlow("focus");
-      showToastNotice(title, body, "🎯", "close", "#0F766E");
-    }
+    toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3400);
   }
 
   function startTracking(sec) {
@@ -2663,6 +3018,7 @@
     localStorage.setItem("3m_timer_end", String(endTime));
     localStorage.setItem("3m_timer_break", currentModeIsBreak ? "1" : "0");
     updateLockUI();
+    updateModeBarUI();
   }
 
   function stopTracking() {
@@ -2675,6 +3031,7 @@
       unreadCount = 0;
     }
     updateLockUI();
+    updateModeBarUI();
     updateBadge();
   }
 
@@ -2703,7 +3060,6 @@
       fabIcon.textContent = "💬";
       chatHeader.style.background = "#0F766E";
       chatHeaderTitle.textContent = "Phòng Chat 3M Focus";
-      toast.style.display = "none";
       if (endTime) lockTime.textContent = formatMMSS((endTime - Date.now()) / 1000);
     } else if (currentModeIsBreak) {
       fab.style.background = "#0284C7";
@@ -2729,8 +3085,8 @@
       doneEmoji.textContent = "🎉";
       doneTitle.textContent = "Xong phiên tập trung!";
       doneDesc.textContent = wasFrozen
-        ? "Phiên học đã kết thúc trong lúc bạn thoát app. Khung chat đã mở lại — chuyển sang nghỉ ngơi chút nhé!"
-        : "Làm tốt lắm! Khung chat đã mở lại — bấm dưới để chuyển sang giờ nghỉ.";
+        ? "Phiên học đã kết thúc trong lúc bạn thoát app. Chat và thanh chế độ đã mở lại!"
+        : "Làm tốt lắm! Chat và thanh chế độ đã mở lại — chuyển sang nghỉ chút nhé.";
 
       const breakBtn = document.createElement("button");
       breakBtn.textContent = "☕ Sang Nghỉ ngắn 5p";
@@ -2753,12 +3109,12 @@
       doneCard.style.borderColor = "#2DD4BF";
       doneEmoji.textContent = "⏰";
       doneTitle.textContent = "Hết giờ nghỉ rồi!";
-      doneDesc.textContent = "Sẵn sàng quay lại phiên tập trung mới chưa? Chat vẫn mở cho tới khi bạn bấm Bắt đầu.";
+      doneDesc.textContent = "Sẵn sàng quay lại tập trung chưa? Thanh chế độ đã mở lại.";
 
       const backBtn = document.createElement("button");
       backBtn.textContent = "🎯 Quay lại Pomodoro 25p";
       backBtn.style.cssText = "width:100%;background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;";
-      backBtn.onclick = () => switchAppMode("focus");
+      backBtn.onclick = () => switchAppMode("pomodoro");
       doneActions.appendChild(backBtn);
     }
 
@@ -2772,30 +3128,36 @@
     doneOverlay.classList.add("fx-show");
   }
 
-  function switchAppMode(target) {
+  function switchAppMode(targetKey) {
     doneOverlay.style.display = "none";
-    const isBreak = target === "break";
-    const targetBtn = isBreak
+    const isBreak = targetKey === "break";
+    const targetBtn = modeBtns[targetKey] || (isBreak
       ? findButtonByRegex(/nghỉ\s*ngắn/i)
-      : findButtonByRegex(/pomodoro/i);
+      : findButtonByRegex(/pomodoro/i));
 
     isAutoSwitchingMode = true;
     lastModeSwitchAt = Date.now();
+    activeModeKey = targetKey;
     currentModeIsBreak = isBreak;
-    modePickedByUser = true;
+    modeDetectedOnce = true;
     localStorage.setItem("3m_timer_break", isBreak ? "1" : "0");
     stopTracking();
 
     if (targetBtn) targetBtn.click();
+    ensureModeBarEnhanced();
+    positionModePill(true);
+
     setTimeout(() => {
       isAutoSwitchingMode = false;
       lastDomSec = findDomSeconds();
-    }, 300);
+    }, 320);
 
     if (isBreak) {
-      triggerModeEffect("break", "☕ Nghỉ ngắn 5p", "Chat đang mở — bấm Bắt đầu nếu muốn đếm giờ nghỉ.");
+      triggerGlow("break");
+      showToastNotice("☕ Nghỉ ngắn 5p", "Chat đang mở — bấm Bắt đầu nếu muốn đếm giờ nghỉ.", "☕", "close", "#0284C7");
     } else {
-      triggerModeEffect("focus", "🎯 Sẵn sàng Pomodoro 25p", "Chat chỉ khóa khi bạn bấm Bắt đầu.");
+      triggerGlow("focus");
+      showToastNotice("🎯 Sẵn sàng Pomodoro 25p", "Chat và khóa chế độ chỉ bật khi bạn bấm Bắt đầu.", "🎯", "close", "#0F766E");
     }
     updateLockUI();
   }
@@ -2808,7 +3170,39 @@
     showTransitionCard(finishedBreak, wasFrozen);
   }
 
-  // ===== Bắt sự kiện trên giao diện gốc của 3M Focus =====
+  // ===== CHẶN CLICK CHUYỂN CHẾ ĐỘ KHI ĐỒNG HỒ ĐANG CHẠY (CAPTURE PHASE) =====
+  document.addEventListener("click", (e) => {
+    if (isAutoSwitchingMode || isAutoSyncing) return;
+    const btn = e.target.closest("button");
+    if (!btn || btn.closest(OWN_UI_SELECTOR)) return;
+
+    const modeKey = getModeKeyFromText(btn.textContent);
+    if (!modeKey) return;
+
+    if (isModeSwitchLocked()) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+
+      btn.classList.remove("tm-shake");
+      void btn.offsetWidth;
+      btn.classList.add("tm-shake");
+      setTimeout(() => btn.classList.remove("tm-shake"), 380);
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate(40); } catch {}
+      }
+      showToastNotice(
+        "🔒 Đang khóa chuyển chế độ",
+        "Đồng hồ đang chạy — bấm Tạm dừng hoặc Đặt lại trước khi đổi.",
+        "🔒",
+        "close",
+        "#D97706"
+      );
+    }
+  }, true);
+
+  // ===== Bắt sự kiện chuyển chế độ & điều khiển đồng hồ =====
   document.addEventListener("click", (e) => {
     if (isAutoSyncing || isAutoSwitchingMode) return;
     const btn = e.target.closest("button");
@@ -2816,25 +3210,28 @@
     const txt = (btn.textContent || "").trim();
     if (txt.length >= 30) return;
 
-    if (/nghỉ\s*ngắn/i.test(txt)) {
+    const modeKey = getModeKeyFromText(txt);
+    if (modeKey) {
       lastModeSwitchAt = Date.now();
-      currentModeIsBreak = true;
-      modePickedByUser = true;
-      localStorage.setItem("3m_timer_break", "1");
+      activeModeKey = modeKey;
+      currentModeIsBreak = modeKey === "break";
+      modeDetectedOnce = true;
+      localStorage.setItem("3m_timer_break", currentModeIsBreak ? "1" : "0");
       stopTracking();
+      ensureModeBarEnhanced();
+      positionModePill(true);
       setTimeout(() => { lastDomSec = findDomSeconds(); }, 200);
-      triggerModeEffect("break", "☕ Đã sang Nghỉ ngắn 5p", "Chat đang mở — nghỉ ngơi thoải mái nhé.");
-      return;
-    }
 
-    if (/(pomodoro|khởi động)/i.test(txt)) {
-      lastModeSwitchAt = Date.now();
-      currentModeIsBreak = false;
-      modePickedByUser = true;
-      localStorage.setItem("3m_timer_break", "0");
-      stopTracking();
-      setTimeout(() => { lastDomSec = findDomSeconds(); }, 200);
-      triggerModeEffect("focus", "🎯 Đã chọn chế độ tập trung", "Chat chưa khóa — bấm Bắt đầu mới khóa.");
+      if (modeKey === "break") {
+        triggerGlow("break");
+        showToastNotice("☕ Nghỉ ngắn 5p", "Chat đang mở — nghỉ ngơi thoải mái nhé.", "☕", "close", "#0284C7");
+      } else if (modeKey === "warmup") {
+        triggerGlow("warmup");
+        showToastNotice("🔥 5 phút khởi động", "Bấm Bắt đầu để chạy giờ và khóa chuyển.", "🔥", "close", "#D97706");
+      } else {
+        triggerGlow("focus");
+        showToastNotice("🎯 Pomodoro 25p", "Bấm Bắt đầu để chạy giờ và khóa chuyển.", "🎯", "close", "#0F766E");
+      }
       return;
     }
 
@@ -2850,9 +3247,7 @@
         const sec = findDomSeconds();
         if (sec && sec > 0) {
           startTracking(sec);
-          if (!currentModeIsBreak) {
-            triggerGlow("focus");
-          }
+          triggerGlow(currentModeIsBreak ? "break" : activeModeKey === "warmup" ? "warmup" : "focus");
         }
       }, 180);
       return;
@@ -2864,7 +3259,6 @@
       return;
     }
 
-    // Chỉ cập nhật endTime nếu người dùng đang chạy phiên (endTime !== null)
     if (/^[-−+][15]$/.test(txt) && endTime) {
       setTimeout(() => {
         const sec = findDomSeconds();
@@ -2933,10 +3327,12 @@
 
   function checkRealTime() {
     if (isAutoSyncing || isAutoSwitchingMode) return;
+    syncModeBarGeometryIfNeeded();
+
     const domSec = findDomSeconds();
     const runState = getTimerRunState();
 
-    // Nhận diện hết giờ HOẶC bắt đầu đếm tự động (chỉ khi giảm đúng 1–2 giây, tuyệt đối không bắt cú nhảy 25:00 -> 05:00)
+    // Nhận diện hết giờ hoặc bắt đầu đếm tự động (chỉ khi giảm đúng 1–2 giây)
     if (domSec !== null && lastDomSec !== null && domSec !== lastDomSec) {
       const drop = lastDomSec - domSec;
       const recentlySwitched = Date.now() - lastModeSwitchAt < 1200;
@@ -2955,10 +3351,10 @@
 
     if (!endTime) {
       syncBar.style.display = "none";
+      updateModeBarUI();
       return;
     }
 
-    // Nếu đồng hồ gốc đã dừng/tạm dừng (không phải phiên khôi phục sau reload) thì mở khóa ngay
     if (!restoredSession && Date.now() - lastStartClickAt > 1200 && (hasPausedLabel() || runState === "stopped")) {
       stopTracking();
       return;
@@ -2972,6 +3368,7 @@
     }
 
     updateLockUI();
+    updateModeBarUI();
 
     if (syncBarDismissed) return;
     const drift = domSec !== null ? domSec - realLeft : 0;
@@ -2988,11 +3385,16 @@
     }
   }
 
+  ensureModeBarEnhanced();
   setInterval(checkRealTime, 250);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkRealTime();
   });
-  window.addEventListener("pageshow", checkRealTime);
+  window.addEventListener("pageshow", () => {
+    ensureModeBarEnhanced();
+    positionModePill(false);
+    checkRealTime();
+  });
   window.addEventListener("focus", checkRealTime);
   updateLockUI();
 
@@ -3320,5 +3722,5 @@
     chatInput.value = "";
   });
 </script>
-<!-- === /3M Focus Unified Upgrade v2 === -->
+<!-- === /3M Focus Unified Upgrade v3 === -->
 </html>
