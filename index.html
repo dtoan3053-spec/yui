@@ -2182,103 +2182,9 @@
     });
   </script>
 </body>
-<!-- === 3M Focus Unified Upgrade v4 (Clean Feedback + Save All + v3) === -->
-<style id="3m-upgrade-styles">
-  @keyframes tmGlowBreak {
-    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(56, 189, 248, 0); }
-    25% { opacity: 1; box-shadow: inset 0 0 65px 14px rgba(56, 189, 248, 0.45); }
-    60% { opacity: 0.9; box-shadow: inset 0 0 80px 18px rgba(45, 212, 191, 0.35); }
-    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(45, 212, 191, 0); }
-  }
-  @keyframes tmGlowFocus {
-    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(15, 118, 110, 0); }
-    30% { opacity: 0.9; box-shadow: inset 0 0 55px 10px rgba(20, 184, 166, 0.35); }
-    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(20, 184, 166, 0); }
-  }
-  @keyframes tmGlowWarmup {
-    0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
-    30% { opacity: 0.9; box-shadow: inset 0 0 55px 10px rgba(245, 158, 11, 0.32); }
-    100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
-  }
-  @keyframes tmPopIn {
-    0% { opacity: 0; transform: translateY(14px) scale(0.95); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes tmBtnPop {
-    0% { transform: scale(1); }
-    35% { transform: scale(0.94); }
-    70% { transform: scale(1.03); }
-    100% { transform: scale(1); }
-  }
-  @keyframes tmShake {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-5px); }
-    40% { transform: translateX(5px); }
-    60% { transform: translateX(-4px); }
-    80% { transform: translateX(3px); }
-  }
-  #focus-transition-glow.fx-break { animation: tmGlowBreak 1.8s ease-out forwards; }
-  #focus-transition-glow.fx-focus { animation: tmGlowFocus 1.3s ease-out forwards; }
-  #focus-transition-glow.fx-warmup { animation: tmGlowWarmup 1.3s ease-out forwards; }
-  #focus-done-overlay.fx-show #focus-done-card {
-    animation: tmPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  #chat-fab { transition: background-color 0.25s ease, transform 0.2s ease; }
-
-  /* Hoạt ảnh & khóa cho thanh chuyển chế độ */
-  [data-tm-mode-bar="1"] {
-    position: relative !important;
-    overflow: visible !important;
-    isolation: isolate;
-  }
-  [data-tm-mode-btn="1"] {
-    position: relative !important;
-    z-index: 1 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    box-shadow: none !important;
-    border-color: transparent !important;
-    transition: color 0.25s ease, opacity 0.25s ease, filter 0.25s ease !important;
-  }
-  [data-tm-mode-btn="1"].tm-pop {
-    animation: tmBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  [data-tm-mode-btn="1"].tm-shake {
-    animation: tmShake 0.36s ease;
-  }
-  [data-tm-mode-bar="1"][data-tm-locked="1"] [data-tm-mode-btn="1"][data-tm-mode-active="0"] {
-    opacity: 0.35 !important;
-    filter: grayscale(0.45);
-    cursor: not-allowed !important;
-  }
-  #tm-mode-lock-badge {
-    position: absolute;
-    top: -11px;
-    right: 12px;
-    z-index: 3;
-    pointer-events: none;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-family: system-ui, -apple-system, sans-serif;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    opacity: 0;
-    transform: translateY(4px) scale(0.92);
-    transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  [data-tm-mode-bar="1"][data-tm-locked="1"] #tm-mode-lock-badge {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  /* Ẩn gọn khối SMART DA02 & số liệu khảo sát cũ */
-  [data-tm-hidden="1"] {
-    display: none !important;
-  }
-
-  /* Giao diện khung lưu phản hồi người dùng */
+<!-- === 3M Focus Clean & Feedback Saver v4.1 (Standalone) === -->
+<style id="tm-fb-clean-styles">
+  [data-tm-hidden="1"] { display: none !important; }
   #tm-saved-feedback-box {
     margin: 14px 0 88px 0;
     padding: 16px;
@@ -2294,233 +2200,499 @@
     background: #1E293B;
     color: #F8FAFC;
   }
+  #tm-fb-toast {
+    display: none;
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10005;
+    max-width: calc(100% - 32px);
+    background: #0F766E;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
 </style>
-
-<div id="focus-transition-glow"
-  style="pointer-events:none;position:fixed;inset:0;z-index:9994;opacity:0;"></div>
-
-<button id="chat-fab" aria-label="Mở chat"
-  style="position:fixed;right:12px;top:40vh;z-index:9995;width:46px;height:46px;border-radius:50%;background:#0F766E;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,0.3);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;">
-  <span id="chat-fab-icon">💬</span>
-  <span id="chat-badge"
-    style="display:none;position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);">
-    0
-  </span>
-  <span id="chat-lock-dot"
-    style="display:none;position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:#F59E0B;color:#111827;font-size:10px;font-weight:700;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.3);">
-    🔒
-  </span>
-</button>
-
-<div id="focus-sync-bar"
-  style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9990;width:calc(100% - 20px);max-width:440px;background:#111827;color:#F9FAFB;border:1px solid #0F766E;border-radius:12px;padding:8px 10px;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;align-items:center;justify-content:space-between;gap:8px;">
-  <div id="focus-sync-text" style="font-size:12px;line-height:1.35;min-width:0;flex:1;">⏱️ Giờ thật còn --:--</div>
-  <div style="display:flex;gap:5px;flex-shrink:0;">
-    <button id="focus-sync-btn" onclick="syncTimerNow()"
-      style="display:none;background:#0F766E;color:#fff;border:none;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">Đồng bộ</button>
-    <button onclick="cancelTracking()" title="Hủy theo dõi phiên"
-      style="background:#374151;color:#E5E7EB;border:none;border-radius:7px;padding:5px 8px;font-size:12px;cursor:pointer;white-space:nowrap;">Hủy</button>
-    <button onclick="dismissSyncBar()" title="Ẩn thanh"
-      style="background:transparent;color:#9CA3AF;border:none;padding:4px 6px;font-size:14px;cursor:pointer;">✕</button>
-  </div>
-</div>
-
-<div id="focus-done-overlay"
-  style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;">
-  <div id="focus-done-card"
-    style="width:100%;max-width:340px;background:#1F2937;color:#F9FAFB;border:1px solid #2DD4BF;border-radius:18px;padding:20px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,0.45);">
-    <div id="focus-done-emoji" style="font-size:38px;margin-bottom:6px;">🎉</div>
-    <div id="focus-done-title" style="font-size:17px;font-weight:700;margin-bottom:6px;">Xong phiên tập trung!</div>
-    <div id="focus-done-desc" style="font-size:13px;color:#D1D5DB;margin-bottom:16px;line-height:1.45;">
-      Đến giờ nghỉ ngơi rồi — khung chat đã mở lại.
-    </div>
-    <div id="focus-done-actions" style="display:flex;flex-direction:column;gap:8px;"></div>
-  </div>
-</div>
-
-<div id="chat-toast" onclick="openChatFromToast()"
-  style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10002;width:calc(100% - 32px);max-width:420px;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;align-items:center;gap:10px;">
-  <div id="chat-toast-icon"
-    style="width:36px;height:36px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💬</div>
-  <div style="min-width:0;flex:1;">
-    <div id="chat-toast-title" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tin nhắn mới</div>
-    <div id="chat-toast-body" style="font-size:12px;color:#D1D5DB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-  </div>
-</div>
-
-<div id="chat-modal"
-  style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);align-items:flex-end;justify-content:center;">
-  <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#111827;">
-    <div id="chat-header"
-      style="background:#0F766E;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;transition:background-color 0.25s ease;">
-      <div style="min-width:0;">
-        <div id="chat-header-title" style="font-weight:700;font-size:15px;">Phòng Chat 3M Focus</div>
-        <div id="chat-room-label" style="font-size:12px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chưa vào phòng</div>
-      </div>
-      <div style="display:flex;gap:6px;flex-shrink:0;">
-        <button id="chat-members-btn" onclick="toggleMemberPanel()"
-          style="display:none;background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">👥 TV</button>
-        <button onclick="toggleChatBox()"
-          style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">Đóng</button>
-      </div>
-    </div>
-
-    <div style="position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden;">
-      <div style="padding:8px 10px;background:#F3F4F6;border-bottom:1px solid #E5E7EB;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input id="chat-name" type="text" placeholder="Tên của bạn"
-            style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-          <input id="chat-room" type="text" placeholder="Mã phòng"
-            style="flex:1;min-width:0;max-width:110px;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input id="chat-pass" type="password" placeholder="Mật khẩu (trống = mở)"
-            style="flex:1;min-width:0;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;">
-          <button id="chat-join-btn"
-            style="flex-shrink:0;white-space:nowrap;background:#0F766E;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;">Vào</button>
-        </div>
-      </div>
-
-      <div id="chat-member-panel"
-        style="display:none;max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F9FAFB;border-bottom:1px solid #E5E7EB;padding:8px 12px;">
-        <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:6px;">Danh sách thành viên</div>
-        <div id="chat-member-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-        <button id="chat-delete-room-btn"
-          style="display:none;margin-top:10px;width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:600;cursor:pointer;">
-          🗑️ Xóa nhóm này
-        </button>
-      </div>
-
-      <div id="chat-messages"
-        style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FAFAFA;">
-        <div style="text-align:center;color:#6B7280;font-size:13px;margin-top:20px;">
-          Nhập tên, mã phòng và mật khẩu rồi bấm <b>Vào</b>.<br>
-          <span style="font-size:12px;">(Người tạo phòng đầu tiên sẽ là nhóm trưởng 👑)</span>
-        </div>
-      </div>
-
-      <form id="chat-form" style="padding:10px 12px;background:#fff;border-top:1px solid #E5E7EB;display:flex;gap:8px;">
-        <input id="chat-input" type="text" placeholder="Nhập tin nhắn..." autocomplete="off"
-          style="flex:1;min-width:0;padding:10px 12px;border:1px solid #D1D5DB;border-radius:999px;font-size:14px;outline:none;">
-        <button id="chat-send-btn" type="submit"
-          style="flex-shrink:0;background:#0F766E;color:#fff;border:none;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;">Gửi</button>
-      </form>
-
-      <div id="chat-lock-overlay"
-        style="display:none;position:absolute;inset:0;z-index:5;background:rgba(17,24,39,0.96);color:#F9FAFB;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
-        <div style="font-size:42px;margin-bottom:10px;">🔒</div>
-        <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Đang khóa chat để tập trung</div>
-        <div id="chat-lock-time" style="font-size:28px;font-weight:700;color:#2DD4BF;font-variant-numeric:tabular-nums;margin-bottom:10px;">--:--</div>
-        <div style="font-size:13px;color:#D1D5DB;max-width:280px;line-height:1.45;margin-bottom:20px;">
-          Tin nhắn mới vẫn được giữ lại. Hết giờ, tạm dừng hoặc sang chế độ <b>Nghỉ ngắn</b> thì chat tự mở.
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:240px;">
-          <button onclick="toggleChatBox()"
-            style="background:#0F766E;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;">Quay lại học</button>
-          <button onclick="pauseAndUnlockChat()"
-            style="background:transparent;color:#9CA3AF;border:1px solid #4B5563;border-radius:10px;padding:9px;font-size:13px;cursor:pointer;">Tạm dừng phiên để mở chat</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+<div id="tm-fb-toast"></div>
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
-    getDatabase, ref, push, set, get, remove, onChildAdded, onValue, query, limitToLast, off
+    getDatabase, ref, push, remove, onValue, query, limitToLast
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
-    authDomain: "chat-ab141.firebaseapp.com",
-    databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
-    projectId: "chat-ab141",
-    storageBucket: "chat-ab141.firebasestorage.app",
-    messagingSenderId: "640484474562",
-    appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
-  };
+  const hasV4 = (document.getElementById("3m-upgrade-styles")?.textContent || "").includes("tm-saved-feedback-box");
+  if (!hasV4 && !document.getElementById("tm-saved-feedback-box")) {
+    const firebaseConfig = {
+      apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
+      authDomain: "chat-ab141.firebaseapp.com",
+      databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
+      projectId: "chat-ab141",
+      storageBucket: "chat-ab141.firebasestorage.app",
+      messagingSenderId: "640484474562",
+      appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
+    };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+    const fbApp = getApps().find((a) => a.name === "tmFeedbackApp")
+      || initializeApp(firebaseConfig, "tmFeedbackApp");
+    const db = getDatabase(fbApp);
 
-  // Dọn trạng thái phiên đồng hồ cũ khi nâng lên v4 (giữ nguyên tên/phòng chat & phản hồi đã lưu)
-  if (localStorage.getItem("3m_upgrade_ver") !== "4") {
-    localStorage.removeItem("3m_timer_end");
-    localStorage.removeItem("3m_timer_break");
-    localStorage.setItem("3m_upgrade_ver", "4");
-  }
+    const OWN_SEL = "#tm-saved-feedback-box, #tm-fb-toast, #chat-modal, #chat-toast, #chat-fab, #focus-sync-bar, #focus-done-overlay";
+    const FB_LOCAL_KEY = "3m_feedback_local";
 
-  // Định danh thiết bị duy nhất (dùng chung cho chat & phản hồi)
-  let myUid = localStorage.getItem("3m_chat_uid");
-  if (!myUid) {
-    myUid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    localStorage.setItem("3m_chat_uid", myUid);
-  }
+    let myUid = localStorage.getItem("3m_chat_uid");
+    if (!myUid) {
+      myUid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem("3m_chat_uid", myUid);
+    }
 
-  // ===== Elements =====
-  const glowEl = document.getElementById("focus-transition-glow");
-  const fab = document.getElementById("chat-fab");
-  const fabIcon = document.getElementById("chat-fab-icon");
-  const badge = document.getElementById("chat-badge");
-  const lockDot = document.getElementById("chat-lock-dot");
-  const lockOverlay = document.getElementById("chat-lock-overlay");
-  const lockTime = document.getElementById("chat-lock-time");
-  const syncBar = document.getElementById("focus-sync-bar");
-  const syncText = document.getElementById("focus-sync-text");
-  const syncBtn = document.getElementById("focus-sync-btn");
-  const doneOverlay = document.getElementById("focus-done-overlay");
-  const doneCard = document.getElementById("focus-done-card");
-  const doneEmoji = document.getElementById("focus-done-emoji");
-  const doneTitle = document.getElementById("focus-done-title");
-  const doneDesc = document.getElementById("focus-done-desc");
-  const doneActions = document.getElementById("focus-done-actions");
-  const toast = document.getElementById("chat-toast");
-  const toastIcon = document.getElementById("chat-toast-icon");
-  const toastTitle = document.getElementById("chat-toast-title");
-  const toastBody = document.getElementById("chat-toast-body");
-  const modal = document.getElementById("chat-modal");
-  const chatHeader = document.getElementById("chat-header");
-  const chatHeaderTitle = document.getElementById("chat-header-title");
-  const nameInput = document.getElementById("chat-name");
-  const roomInput = document.getElementById("chat-room");
-  const passInput = document.getElementById("chat-pass");
-  const roomLabel = document.getElementById("chat-room-label");
-  const membersBtn = document.getElementById("chat-members-btn");
-  const memberPanel = document.getElementById("chat-member-panel");
-  const memberList = document.getElementById("chat-member-list");
-  const deleteRoomBtn = document.getElementById("chat-delete-room-btn");
-  const joinBtn = document.getElementById("chat-join-btn");
-  const msgBox = document.getElementById("chat-messages");
-  const chatForm = document.getElementById("chat-form");
-  const chatInput = document.getElementById("chat-input");
-  const chatSendBtn = document.getElementById("chat-send-btn");
+    let fbItems = [];
+    let fbState = "connecting";
+    let fbRating = 5;
+    let lastDark = null;
+    let lastSig = "";
+    let lastSigAt = 0;
 
-  const OWN_UI_SELECTOR = "#chat-modal, #chat-toast, #focus-sync-bar, #focus-done-overlay, #chat-fab, #focus-transition-glow, #tm-mode-pill, #tm-mode-lock-badge, #tm-saved-feedback-box";
+    try {
+      const cached = JSON.parse(localStorage.getItem(FB_LOCAL_KEY) || "[]");
+      if (Array.isArray(cached)) fbItems = cached;
+    } catch {}
 
-  // ===== Helper màu sáng / tối =====
-  function parseRgb(str) {
-    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
-    if (!m) return null;
-    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
-  }
+    const toastEl = document.getElementById("tm-fb-toast");
+    let toastTimer = null;
+    function showToast(msg, bg = "#0F766E") {
+      toastEl.textContent = msg;
+      toastEl.style.background = bg;
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 3000);
+    }
 
-  function getEffectiveBgLum(el) {
-    let cur = el;
-    while (cur && cur !== document.documentElement) {
-      const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
-      if (rgb && rgb.a > 0.2) {
-        return (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+    function parseRgb(str) {
+      const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+      return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+    }
+    function isDarkBg(el) {
+      let cur = el;
+      while (cur && cur !== document.documentElement) {
+        const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
+        if (rgb && rgb.a > 0.2) return (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255 < 0.5;
+        cur = cur.parentElement;
       }
-      cur = cur.parentElement;
+      return false;
     }
-    const bodyRgb = parseRgb(getComputedStyle(document.body).backgroundColor);
-    if (bodyRgb && bodyRgb.a > 0.2) {
-      return (0.2126 * bodyRgb.r + 0.7152 * bodyRgb.g + 0.0722 * bodyRgb.b) / 255;
+    function fmtTime(ts) {
+      if (!ts) return "";
+      try {
+        const d = new Date(ts);
+        return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+          + " • " + d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      } catch { return ""; }
     }
-    return 0.1;
-  }
+    function saveLocal() {
+      try { localStorage.setItem(FB_LOCAL_KEY, JSON.stringify(fbItems.slice(0, 300))); } catch {}
+    }
 
-  // ===== Audio (đi theo nút "Âm thanh: BẬT/TẮT" có sẵn, không tiếng tích) =====
-  let audioCtx
+    const fbBox = document.createElement("div");
+    fbBox.id = "tm-saved-feedback-box";
+    fbBox.innerHTML = `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;">📋 Phản hồi người dùng đã lưu</div>
+          <div id="tm-fb-status" style="font-size:12px;opacity:0.75;margin-top:2px;">Đang tải...</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="tm-fb-copy" type="button" style="background:#0F766E;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;">Sao chép</button>
+          <button id="tm-fb-csv" type="button" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;">Tải CSV</button>
+        </div>
+      </div>
+      <form id="tm-fb-form" style="display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;margin-bottom:12px;border:1px solid rgba(15,118,110,0.28);background:rgba(15,118,110,0.06);">
+        <div style="font-size:13px;font-weight:700;">Gửi phản hồi dùng thử</div>
+        <input id="tm-fb-name" type="text" placeholder="Tên của bạn (trống = Ẩn danh)" style="padding:8px 10px;border:1px solid #94A3B8;border-radius:8px;font-size:13px;width:100%;box-sizing:border-box;">
+        <div style="display:flex;gap:4px;align-items:center;">
+          <span style="font-size:12px;opacity:0.8;margin-right:4px;">Mức hài lòng:</span>
+          <button type="button" data-star="1" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+          <button type="button" data-star="2" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+          <button type="button" data-star="3" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+          <button type="button" data-star="4" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+          <button type="button" data-star="5" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;">⭐</button>
+          <span id="tm-fb-star-lbl" style="font-size:12px;font-weight:600;margin-left:4px;">5/5</span>
+        </div>
+        <textarea id="tm-fb-text" rows="3" placeholder="Bạn thấy app dùng thế nào? Cần sửa hay thêm gì không?" style="padding:8px 10px;border:1px solid #94A3B8;border-radius:8px;font-size:13px;width:100%;box-sizing:border-box;font-family:inherit;resize:vertical;"></textarea>
+        <button type="submit" style="background:#0F766E;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;">Gửi &amp; lưu phản hồi</button>
+      </form>
+      <div id="tm-fb-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    `;
+
+    const statusEl = fbBox.querySelector("#tm-fb-status");
+    const listEl = fbBox.querySelector("#tm-fb-list");
+    const quickForm = fbBox.querySelector("#tm-fb-form");
+    const nameIn = fbBox.querySelector("#tm-fb-name");
+    const textIn = fbBox.querySelector("#tm-fb-text");
+    const starLbl = fbBox.querySelector("#tm-fb-star-lbl");
+    const starBtns = Array.from(fbBox.querySelectorAll("[data-star]"));
+
+    function updateStars() {
+      starBtns.forEach((b) => { b.style.opacity = +b.dataset.star <= fbRating ? "1" : "0.28"; });
+      starLbl.textContent = fbRating + "/5";
+    }
+    updateStars();
+    starBtns.forEach((b) => b.addEventListener("click", () => { fbRating = +b.dataset.star || 5; updateStars(); }));
+
+    function renderList() {
+      const dark = fbBox.classList.contains("tm-dark");
+      const note = fbState === "synced" ? "đồng bộ trực tuyến"
+        : fbState === "offline" ? "lưu trên máy (kiểm tra Rules Firebase)" : "đang kết nối...";
+      statusEl.textContent = `${fbItems.length} phản hồi • ${note}`;
+      listEl.innerHTML = "";
+      if (!fbItems.length) {
+        const em = document.createElement("div");
+        em.style.cssText = "text-align:center;font-size:13px;padding:14px 8px;opacity:0.7;";
+        em.textContent = "Chưa có phản hồi nào được lưu.";
+        listEl.appendChild(em);
+        return;
+      }
+      fbItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.style.cssText = dark
+          ? "padding:10px 12px;border-radius:12px;background:#0F172A;border:1px solid #334155;"
+          : "padding:10px 12px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;";
+
+        const head = document.createElement("div");
+        head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;";
+        const left = document.createElement("div");
+        left.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+        const nm = document.createElement("span");
+        nm.style.cssText = "font-size:13px;font-weight:700;";
+        nm.textContent = item.name || "Ẩn danh";
+        left.appendChild(nm);
+
+        if (item.rating) {
+          const rt = document.createElement("span");
+          rt.style.cssText = dark
+            ? "font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.18);color:#FBBF24;"
+            : "font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#FEF3C7;color:#B45309;";
+          rt.textContent = String(item.rating);
+          left.appendChild(rt);
+        }
+
+        const right = document.createElement("div");
+        right.style.cssText = "display:flex;align-items:center;gap:6px;flex-shrink:0;";
+        const tm = document.createElement("span");
+        tm.style.cssText = "font-size:11px;opacity:0.65;white-space:nowrap;";
+        tm.textContent = fmtTime(item.time);
+        right.appendChild(tm);
+
+        if (item.uid === myUid) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "×";
+          del.style.cssText = "background:transparent;border:none;color:#EF4444;font-size:18px;line-height:1;cursor:pointer;padding:0 4px;";
+          del.onclick = async () => {
+            if (!confirm("Xóa phản hồi này?")) return;
+            if (item.fbKey && item.synced) {
+              try { await remove(ref(db, `feedbacks/${item.fbKey}`)); } catch {}
+            }
+            fbItems = fbItems.filter((x) => (x.clientId || x.fbKey) !== (item.clientId || item.fbKey));
+            saveLocal();
+            renderList();
+          };
+          right.appendChild(del);
+        }
+
+        head.appendChild(left);
+        head.appendChild(right);
+        const body = document.createElement("div");
+        body.style.cssText = "font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word;";
+        body.textContent = item.text || "(Chỉ gửi đánh giá)";
+        card.appendChild(head);
+        card.appendChild(body);
+        listEl.appendChild(card);
+      });
+    }
+
+    async function saveEntry({ name, rating, text, source }) {
+      const cleanText = (text || "").trim();
+      const cleanName = (name || "").trim() || localStorage.getItem("3m_chat_name") || "Ẩn danh";
+      const cleanRating = rating ? String(rating).trim() : "";
+      if (!cleanText && !cleanRating) return;
+      const sig = `${cleanName}|${cleanRating}|${cleanText}`;
+      if (sig === lastSig && Date.now() - lastSigAt < 2500) return;
+      lastSig = sig;
+      lastSigAt = Date.now();
+
+      const clientId = "fb_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      const entry = { clientId, uid: myUid, name: cleanName, rating: cleanRating, text: cleanText, source, time: Date.now() };
+      try {
+        const res = await push(ref(db, "feedbacks"), entry);
+        if (fbState !== "synced") {
+          fbItems = [{ ...entry, fbKey: res.key, synced: true }, ...fbItems];
+          saveLocal();
+          renderList();
+        }
+        showToast("✅ Đã lưu phản hồi trực tuyến!");
+      } catch {
+        fbItems = [{ ...entry, fbKey: clientId, synced: false }, ...fbItems];
+        saveLocal();
+        fbState = "offline";
+        renderList();
+        showToast("💾 Đã lưu trên máy (chưa đồng bộ Firebase)", "#D97706");
+      }
+    }
+
+    try {
+      onValue(
+        query(ref(db, "feedbacks"), limitToLast(200)),
+        (snap) => {
+          fbState = "synced";
+          const byId = new Map();
+          const remote = snap.val();
+          if (remote && typeof remote === "object") {
+            Object.entries(remote).forEach(([fbKey, val]) => {
+              if (!val || (!val.text && !val.rating)) return;
+              byId.set(val.clientId || fbKey, { ...val, fbKey, synced: true });
+            });
+          }
+          fbItems.forEach((it) => {
+            if (!it.synced && !byId.has(it.clientId || it.fbKey)) byId.set(it.clientId || it.fbKey, it);
+          });
+          fbItems = Array.from(byId.values()).sort((a, b) => (b.time || 0) - (a.time || 0));
+          saveLocal();
+          renderList();
+        },
+        () => { fbState = "offline"; renderList(); }
+      );
+    } catch {
+      fbState = "offline";
+      renderList();
+    }
+
+    quickForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = textIn.value.trim();
+      if (!text) return showToast("Bạn nhập vài dòng cảm nhận trước nhé!", "#D97706");
+      const name = nameIn.value.trim() || localStorage.getItem("3m_chat_name") || "Ẩn danh";
+      if (nameIn.value.trim()) localStorage.setItem("3m_chat_name", nameIn.value.trim());
+      await saveEntry({ name, rating: `${fbRating}/5 ⭐`, text, source: "quick" });
+      textIn.value = "";
+    });
+
+    fbBox.querySelector("#tm-fb-copy").addEventListener("click", () => {
+      if (!fbItems.length) return showToast("Chưa có phản hồi để sao chép.", "#D97706");
+      const txt = fbItems.map((it, i) =>
+        `${i + 1}. ${it.name || "Ẩn danh"}${it.rating ? " [" + it.rating + "]" : ""} (${fmtTime(it.time)})\n   ${it.text || ""}`
+      ).join("\n\n");
+      const fallback = () => {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.cssText = "position:fixed;left:-9999px;";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(`📋 Đã sao chép ${fbItems.length} phản hồi`); }
+        catch { showToast("Thử bấm Tải CSV nhé.", "#D97706"); }
+        ta.remove();
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`📋 Đã sao chép ${fbItems.length} phản hồi`), fallback);
+      } else fallback();
+    });
+
+    fbBox.querySelector("#tm-fb-csv").addEventListener("click", () => {
+      if (!fbItems.length) return showToast("Chưa có phản hồi để tải.", "#D97706");
+      const esc = (v) => '"' + String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""') + '"';
+      const rows = [["STT", "Thời gian", "Người gửi", "Đánh giá", "Nội dung"]];
+      fbItems.forEach((it, i) => rows.push([i + 1, fmtTime(it.time), it.name || "Ẩn danh", it.rating || "", it.text || ""]));
+      const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "phan-hoi-3m-focus.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function readNativeForm(scope) {
+      if (!scope) return null;
+      const tas = Array.from(scope.querySelectorAll("textarea")).filter((t) => !t.closest(OWN_SEL));
+      let text = tas.map((t) => (t.value || "").trim()).find(Boolean) || "";
+      let name = "";
+      for (const inp of scope.querySelectorAll("input[type='text'], input:not([type])")) {
+        if (inp.closest(OWN_SEL) || !(inp.value || "").trim()) continue;
+        const hint = `${inp.placeholder} ${inp.name} ${inp.id}`.toLowerCase();
+        if (/tên|họ|bạn|nick|name|sv|người/.test(hint)) name = inp.value.trim();
+        else if (!text) text = inp.value.trim();
+      }
+      let rating = "";
+      const radio = scope.querySelector("input[type='radio']:checked");
+      if (radio) rating = (radio.closest("label")?.textContent || radio.value || "").trim();
+      if (!rating) {
+        const range = scope.querySelector("input[type='range']");
+        if (range && range.value) rating = `${range.value}/${range.max || 5}`;
+      }
+      if (!rating) {
+        const sel = Array.from(scope.querySelectorAll("select")).find((s) => !s.closest(OWN_SEL));
+        if (sel && sel.selectedIndex >= 0) rating = (sel.options[sel.selectedIndex].text || sel.value || "").trim();
+      }
+      if (!rating) {
+        const active = Array.from(scope.querySelectorAll("button[aria-pressed='true'], button.active, button.selected, [data-active='true']"))
+          .find((b) => !b.closest(OWN_SEL) && /[★⭐1-5]/.test(b.textContent || ""));
+        if (active) rating = (active.textContent || "").trim();
+      }
+      return (text || rating) ? { name, rating, text } : null;
+    }
+
+    function findScope(el) {
+      const f = el.closest("form");
+      if (f && !f.closest(OWN_SEL)) return f;
+      let cur = el.parentElement;
+      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+        if (cur.querySelector("textarea, input[type='range']") && !cur.querySelector("nav")) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    document.addEventListener("submit", (e) => {
+      const form = e.target;
+      if (!form || form.closest(OWN_SEL)) return;
+      if (!/phản hồi|đánh giá|góp ý/i.test(form.textContent || "") && !document.querySelector("[data-tm-fb-anchor='1']")) return;
+      const d = readNativeForm(form);
+      if (d) saveEntry({ ...d, source: "native_form" });
+    }, true);
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.closest(OWN_SEL)) return;
+      const txt = (btn.textContent || "").trim();
+      if (!/(gửi|lưu|đăng)/i.test(txt) || txt.length > 36) return;
+      const scope = findScope(btn);
+      if (!scope) return;
+      if (!/(phản hồi|đánh giá|góp ý|trải nghiệm|hữu ích)/i.test(scope.textContent || txt)) return;
+      const d = readNativeForm(scope);
+      if (d) saveEntry({ ...d, source: "native_btn" });
+    }, true);
+
+    function hideEl(el) {
+      if (!el || el.getAttribute("data-tm-hidden") === "1") return;
+      el.setAttribute("data-tm-hidden", "1");
+      el.style.setProperty("display", "none", "important");
+    }
+
+    function cleanAndMount() {
+      for (const el of document.querySelectorAll("button, summary, details, div, p, span, h1, h2, h3, h4")) {
+        if (el.closest(OWN_SEL) || el.closest("[data-tm-hidden='1']")) continue;
+        if (el.children.length > 0 && !/^(BUTTON|SUMMARY|DETAILS)$/.test(el.tagName)) continue;
+        if (!/mục tiêu smart dự án da02/i.test((el.textContent || "").trim())) continue;
+
+        let best = el;
+        let cur = el;
+        for (let i = 0; i < 8 && cur && cur !== document.body; i++) {
+          if (/^(MAIN|HEADER|NAV|BODY)$/.test(cur.tagName)) break;
+          if (cur.tagName === "DETAILS") { best = cur; break; }
+          const t = (cur.textContent || "").trim();
+          if (t.length > 450) break;
+          if (/(bắt đầu|đặt lại|hoàn tất|bảng việc|giảm trì hoãn)/i.test(t)) break;
+          if (cur.querySelector("textarea, form, #tm-saved-feedback-box")) break;
+          if (/mục tiêu smart dự án da02/i.test(t) && /(35 phiếu|mô hình 3m|sprint agile)/i.test(t)) {
+            best = cur;
+          }
+          cur = cur.parentElement;
+        }
+        hideEl(best);
+      }
+
+      for (const el of document.querySelectorAll("h1, h2, h3, h4, div, p, span")) {
+        if (el.closest(OWN_SEL) || el.closest("[data-tm-hidden='1']")) continue;
+        const txt = (el.textContent || "").trim();
+        if (!txt || txt.length > 110) continue;
+
+        if (el.getAttribute("data-tm-fb-anchor") !== "1" &&
+            /khảo sát\s*\(\s*n\s*=\s*\d+\s*\)\s*&\s*phản hồi/i.test(txt) &&
+            (el.children.length === 0 || /^H[1-4]$/.test(el.tagName))) {
+          el.textContent = "Phản hồi dùng thử";
+          el.setAttribute("data-tm-fb-anchor", "1");
+          continue;
+        }
+        if (el.children.length === 0 && /số liệu khảo sát đầu vào.*da02/i.test(txt)) {
+          hideEl(el);
+          continue;
+        }
+        if ((el.children.length === 0 || /^H[1-6]$/.test(el.tagName)) &&
+            (/đối tượng khảo sát\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt) ||
+             /nguyên nhân gây trì hoãn\s*\(\s*n\s*=\s*\d+\s*\)/i.test(txt))) {
+          el.setAttribute("data-tm-survey-heading", "1");
+        }
+      }
+
+      document.querySelectorAll("[data-tm-survey-heading='1']").forEach((hEl) => {
+        if (hEl.closest("[data-tm-survey-card='1']")) return;
+        let best = hEl;
+        let cur = hEl.parentElement;
+        for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+          if (/^(MAIN|HEADER|NAV)$/.test(cur.tagName)) break;
+          if (cur.querySelectorAll("[data-tm-survey-heading='1']").length > 1) break;
+          if (cur.querySelector("#tm-saved-feedback-box, [data-tm-fb-anchor='1'], textarea, form")) break;
+          const t = cur.textContent || "";
+          if (/(phản hồi dùng thử|gửi phản hồi|lưu phản hồi|ý kiến đóng góp)/i.test(t)) break;
+          best = cur;
+          cur = cur.parentElement;
+        }
+        best.setAttribute("data-tm-survey-card", "1");
+        hideEl(best);
+      });
+
+      const anchor = Array.from(document.querySelectorAll("[data-tm-fb-anchor='1']")).find((el) => el.offsetParent !== null)
+        || Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div")).find((el) =>
+          !el.closest(OWN_SEL) && !el.closest("nav, button") && el.offsetParent !== null
+          && (el.children.length === 0 || /^H[1-4]$/.test(el.tagName))
+          && /phản hồi dùng thử/i.test((el.textContent || "").trim())
+          && (el.textContent || "").trim().length < 60
+        );
+      if (!anchor) return;
+
+      let mount = anchor.parentElement;
+      let cur = anchor.parentElement;
+      for (let i = 0; i < 5 && cur && cur !== document.body; i++) {
+        if (/^(NAV|HEADER)$/.test(cur.tagName)) break;
+        const t = cur.textContent || "";
+        if (/(tập trung)/i.test(t) && /(bảng việc)/i.test(t) && /(agile)/i.test(t)) break;
+        mount = cur;
+        if (cur.querySelector("[data-tm-survey-card='1'], textarea, form") || cur.tagName === "MAIN") break;
+        cur = cur.parentElement;
+      }
+
+      if (mount && fbBox.parentElement !== mount) mount.appendChild(fbBox);
+
+      const hasNativeTa = Array.from(mount.querySelectorAll("textarea"))
+        .some((t) => !t.closest(OWN_SEL) && t.offsetParent !== null);
+      quickForm.style.display = hasNativeTa ? "none" : "flex";
+      if (!nameIn.value && localStorage.getItem("3m_chat_name")) nameIn.value = localStorage.getItem("3m_chat_name");
+
+      const dark = isDarkBg(fbBox.parentElement || document.body);
+      if (dark !== lastDark) {
+        lastDark = dark;
+        fbBox.classList.toggle("tm-dark", dark);
+        nameIn.style.background = dark ? "#0F172A" : "#FFFFFF";
+        nameIn.style.color = dark ? "#F8FAFC" : "#111827";
+        textIn.style.background = dark ? "#0F172A" : "#FFFFFF";
+        textIn.style.color = dark ? "#F8FAFC" : "#111827";
+        renderList();
+      }
+    }
+
+    cleanAndMount();
+    setInterval(cleanAndMount, 900);
+    document.addEventListener("click", () => {
+      setTimeout(cleanAndMount, 150);
+      setTimeout(cleanAndMount, 450);
+    });
+  }
+</script>
+<!-- === /3M Focus Clean & Feedback Saver v4.1 === -->
 </html>
