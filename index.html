@@ -2182,7 +2182,7 @@
     });
   </script>
 </body>
-  <!-- === 3M Focus Date Picker & 2-Day Deadline Reminder === -->
+  <!-- === 3M Focus Date Picker & 2-Day Deadline Reminder v2 (Fix iPhone) === -->
 <style id="tm-deadline-style">
   #tm-deadline-banner {
     display: none;
@@ -2230,10 +2230,24 @@
     overflow: hidden;
   }
   .tm-dl-wrap {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
     width: 100%;
+  }
+  .tm-dl-overlay-picker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    z-index: 5;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+    background: transparent;
   }
   .tm-dl-btn {
     flex-shrink: 0;
@@ -2244,7 +2258,7 @@
     color: #0F172A;
     font-size: 16px;
     line-height: 1;
-    cursor: pointer;
+    pointer-events: none;
   }
 </style>
 
@@ -2267,8 +2281,8 @@
 
 <script>
 (() => {
-  if (window.__tmDeadlineLoaded) return;
-  window.__tmDeadlineLoaded = true;
+  if (window.__tmDeadlineV2Loaded) return;
+  window.__tmDeadlineV2Loaded = true;
 
   const STORE_KEY = "3m_deadlines_v1";
   const NOTI_FLAG_KEY = "3m_deadlines_noti_date";
@@ -2290,37 +2304,30 @@
   function saveItems(arr) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(arr.slice(0, 200))); } catch {}
   }
-
   function startOfToday() {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
   }
-
   function parseDateStr(str) {
     const s = (str || "").trim();
     if (!s) return null;
-    // Dạng yyyy-mm-dd
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
-    // Dạng dd/mm/yyyy hoặc dd-mm-yyyy
     m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
     if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
     return null;
   }
-
   function fmtDDMMYYYY(iso) {
     const m = (iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
   }
-
   function daysLeft(dateStr) {
     const dt = parseDateStr(dateStr);
     if (!dt) return null;
     dt.setHours(0, 0, 0, 0);
     return Math.round((dt.getTime() - startOfToday().getTime()) / 86400000);
   }
-
   function setInputValue(input, val) {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
     if (setter) setter.call(input, val);
@@ -2329,48 +2336,37 @@
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  // Biến ô nhập text thành ô có lịch chọn ngày
+  // Đặt thẳng input[type="date"] trong suốt phủ lên ô nhập & nút lịch
   function enhanceDateInputs() {
     for (const inp of document.querySelectorAll("input")) {
-      if (inp.closest(OWN_SEL) || inp.dataset.tmDateEnhanced === "1") continue;
+      if (inp.closest(OWN_SEL) || inp.dataset.tmDateEnhanced === "1" || inp.type === "date") continue;
       const ph = (inp.placeholder || "").trim().toLowerCase();
-      const isDeadline = ph.includes("nhập thời hạn") || ph.includes("nhập hạn chót");
-      if (!isDeadline) continue;
+      if (!ph.includes("nhập thời hạn") && !ph.includes("nhập hạn chót")) continue;
 
       inp.dataset.tmDateEnhanced = "1";
       inp.dataset.tmDeadlineKind = ph.includes("thời hạn") ? "SMART" : "Việc";
       inp.setAttribute("readonly", "readonly");
-      inp.style.cursor = "pointer";
+      inp.style.flex = "1";
+      inp.style.minWidth = "0";
 
-      const hiddenPicker = document.createElement("input");
-      hiddenPicker.type = "date";
-      hiddenPicker.style.cssText = "position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;";
+      const overlayPicker = document.createElement("input");
+      overlayPicker.type = "date";
+      overlayPicker.className = "tm-dl-overlay-picker";
+      overlayPicker.setAttribute("aria-label", "Chọn ngày");
+
       const existing = parseDateStr(inp.value);
       if (existing) {
-        hiddenPicker.value = `${existing.getFullYear()}-${String(existing.getMonth() + 1).padStart(2, "0")}-${String(existing.getDate()).padStart(2, "0")}`;
+        overlayPicker.value = `${existing.getFullYear()}-${String(existing.getMonth() + 1).padStart(2, "0")}-${String(existing.getDate()).padStart(2, "0")}`;
       }
 
-      const openPicker = () => {
-        if (typeof hiddenPicker.showPicker === "function") {
-          try { hiddenPicker.showPicker(); return; } catch {}
-        }
-        hiddenPicker.focus();
-        hiddenPicker.click();
-      };
-
-      const calBtn = document.createElement("button");
-      calBtn.type = "button";
+      const calBtn = document.createElement("div");
       calBtn.className = "tm-dl-btn";
       calBtn.textContent = "📅";
-      calBtn.title = "Chọn ngày trên lịch";
-      calBtn.addEventListener("click", (e) => { e.preventDefault(); openPicker(); });
-      inp.addEventListener("click", openPicker);
 
-      hiddenPicker.addEventListener("change", () => {
-        if (!hiddenPicker.value) return;
-        const formatted = fmtDDMMYYYY(hiddenPicker.value);
-        setInputValue(inp, formatted);
-        inp.dataset.tmIsoDate = hiddenPicker.value;
+      overlayPicker.addEventListener("change", () => {
+        if (!overlayPicker.value) return;
+        setInputValue(inp, fmtDDMMYYYY(overlayPicker.value));
+        inp.dataset.tmIsoDate = overlayPicker.value;
       });
 
       const parent = inp.parentElement;
@@ -2380,21 +2376,16 @@
         parent.insertBefore(wrap, inp);
         wrap.appendChild(inp);
         wrap.appendChild(calBtn);
-        wrap.appendChild(hiddenPicker);
-        inp.style.flex = "1";
-        inp.style.minWidth = "0";
+        wrap.appendChild(overlayPicker);
       }
     }
   }
 
-  // Ghi nhận deadline khi bấm Lưu / Thêm việc
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn || btn.closest(OWN_SEL)) return;
-    const txt = (btn.textContent || "").trim();
-    if (!/^(lưu|thêm việc)$/i.test(txt)) return;
+    if (!/^(lưu|thêm việc)$/i.test((btn.textContent || "").trim())) return;
 
-    // Tìm khung form gần nhất
     let scope = btn.closest("form");
     if (!scope) {
       let cur = btn.parentElement;
@@ -2417,8 +2408,7 @@
     const kind = dateInp.dataset.tmDeadlineKind || "Việc";
 
     const items = loadItems();
-    const exists = items.some((x) => x.title === title && x.date === iso);
-    if (!exists) {
+    if (!items.some((x) => x.title === title && x.date === iso)) {
       items.unshift({
         id: "dl_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         title,
@@ -2433,8 +2423,7 @@
   }, true);
 
   function renderModal() {
-    const items = loadItems();
-    const due = items
+    const due = loadItems()
       .map((x) => ({ ...x, left: daysLeft(x.date) }))
       .filter((x) => x.left !== null && x.left <= 2)
       .sort((a, b) => a.left - b.left);
@@ -2444,7 +2433,6 @@
       listEl.innerHTML = `<div style="text-align:center;font-size:13px;opacity:0.75;padding:14px;">Không có mục nào sắp đến hạn (≤ 2 ngày).</div>`;
       return;
     }
-
     due.forEach((item) => {
       const statusText = item.left < 0
         ? `Quá hạn ${Math.abs(item.left)} ngày`
@@ -2478,7 +2466,6 @@
       banner.style.display = "none";
       return;
     }
-
     const first = due[0];
     const msg = first.left < 0
       ? `Quá hạn ${Math.abs(first.left)} ngày`
@@ -2489,13 +2476,10 @@
 
     if (!bannerDismissed) banner.style.display = "flex";
 
-    // Gửi thông báo trình duyệt 1 lần/ngày nếu đã cấp quyền
     const today = startOfToday().toISOString().slice(0, 10);
     if ("Notification" in window && Notification.permission === "granted" && localStorage.getItem(NOTI_FLAG_KEY) !== today) {
       localStorage.setItem(NOTI_FLAG_KEY, today);
-      new Notification("3M Focus • Nhắc nhở hạn chót", {
-        body: `${first.title} (${msg})`
-      });
+      new Notification("3M Focus • Nhắc nhở hạn chót", { body: `${first.title} (${msg})` });
     }
   }
 
@@ -2519,7 +2503,7 @@
   new MutationObserver(enhanceDateInputs).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
-<!-- === /3M Focus Date Picker & 2-Day Deadline Reminder === -->
+<!-- === /3M Focus Date Picker & 2-Day Deadline Reminder v2 === -->
   <!-- === Fix nút Xóa nhóm cho Google App iPhone (không dùng confirm) === -->
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
