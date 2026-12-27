@@ -2182,6 +2182,125 @@
     });
   </script>
 </body>
+  <!-- === Khôi phục nút đổi giao diện Sáng / Tối === -->
+<style id="tm-theme-toggle-style">
+  #tm-theme-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    transition: transform 0.15s ease, background-color 0.2s ease;
+  }
+  #tm-theme-btn:active { transform: scale(0.92); }
+  #tm-theme-btn.tm-fixed-fallback {
+    position: fixed;
+    top: 10px;
+    right: 52px;
+    z-index: 9999;
+  }
+
+  /* Giao diện tối đồng bộ toàn app */
+  body.dark-mode,
+  html.dark-mode body {
+    background: #0F172A !important;
+    color: #F8FAFC !important;
+  }
+  body.dark-mode #tm-theme-btn,
+  html.dark-mode #tm-theme-btn {
+    background: #1E293B;
+    color: #FDE047;
+    border-color: #475569;
+  }
+  body.dark-mode #tm-streak-bar,
+  html.dark-mode #tm-streak-bar {
+    background: #1E293B !important;
+    color: #F8FAFC !important;
+    border-color: #334155 !important;
+  }
+  body.dark-mode .card,
+  body.dark-mode section,
+  body.dark-mode #chat-box,
+  body.dark-mode #chat-member-panel,
+  html.dark-mode .card,
+  html.dark-mode section {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
+    border-color: #334155 !important;
+  }
+</style>
+
+<script>
+(() => {
+  const THEME_KEY = "3m_theme_mode";
+
+  // Ẩn nút theme cũ nếu còn bị kẹt/đè để tránh trùng
+  const existing = document.getElementById("tm-theme-btn");
+  if (existing) existing.remove();
+
+  const tBtn = document.createElement("button");
+  tBtn.id = "tm-theme-btn";
+  tBtn.type = "button";
+  tBtn.title = "Đổi giao diện Sáng / Tối";
+  tBtn.setAttribute("aria-label", "Đổi giao diện Sáng / Tối");
+
+  function applyTheme(mode) {
+    const isDark = mode === "dark";
+    document.body.classList.toggle("dark-mode", isDark);
+    document.documentElement.classList.toggle("dark-mode", isDark);
+    tBtn.textContent = isDark ? "☀️" : "🌙";
+    localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+  }
+
+  tBtn.addEventListener("click", () => {
+    const next = document.body.classList.contains("dark-mode") ? "light" : "dark";
+    applyTheme(next);
+  });
+
+  function mountThemeBtn() {
+    const bar = document.getElementById("tm-streak-bar");
+    if (bar) {
+      let rightWrap = bar.querySelector("#tm-streak-right-wrap");
+      if (!rightWrap) {
+        rightWrap = document.createElement("div");
+        rightWrap.id = "tm-streak-right-wrap";
+        rightWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-shrink:0;";
+        bar.appendChild(rightWrap);
+      }
+      if (tBtn.parentElement !== rightWrap) {
+        tBtn.classList.remove("tm-fixed-fallback");
+        const adminBtn = rightWrap.querySelector("#tm-admin-btn");
+        if (adminBtn) {
+          rightWrap.insertBefore(tBtn, adminBtn);
+        } else {
+          rightWrap.appendChild(tBtn);
+        }
+      }
+    } else if (!document.body.contains(tBtn)) {
+      tBtn.classList.add("tm-fixed-fallback");
+      document.body.appendChild(tBtn);
+    }
+  }
+
+  applyTheme(localStorage.getItem(THEME_KEY) || "light");
+  mountThemeBtn();
+  new MutationObserver(mountThemeBtn).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<!-- === /Khôi phục nút đổi giao diện Sáng / Tối === -->
   <!-- === Đổi "gửi qua Zalo hoặc Messenger" thành "gửi vào nhóm chat của bạn" === -->
 <script>
 (() => {
