@@ -2182,6 +2182,31 @@
     });
   </script>
 </body>
+  <!-- === Đổi "gửi qua Zalo hoặc Messenger" thành "gửi vào nhóm chat của bạn" === -->
+<script>
+(() => {
+  const OLD_TEXT = /gửi qua Zalo hoặc Messenger/gi;
+  const NEW_TEXT = "gửi vào nhóm chat của bạn";
+
+  function replaceZaloText() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && OLD_TEXT.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(OLD_TEXT, NEW_TEXT);
+      }
+    }
+  }
+
+  replaceZaloText();
+  new MutationObserver(replaceZaloText).observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+})();
+</script>
+<!-- === /Đổi chữ Check-in Bạn đồng hành === -->
   <!-- === Thu gọn khung Danh sách TV & Bạn đồng hành === -->
 <style id="tm-compact-member-panel">
   #chat-member-panel {
