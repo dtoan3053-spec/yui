@@ -2182,7 +2182,7 @@
     });
   </script>
 </body>
-  <!-- === Đồng bộ thống kê Phản hồi dùng thử (bản đọc trực tiếp DOM + Firebase) === -->
+  <!-- === Đồng bộ thống kê Phản hồi dùng thử (reset đúng khi xoá) === -->
 <script>
 (() => {
   function setStatValue(label, value) {
@@ -2202,42 +2202,48 @@
   function parseFromVisibleLists() {
     const records = [];
 
-    // 1. Đọc từ mục "Danh sách phản hồi (N)" (có đủ Dễ dùng, Hiệu quả, 3M, Tiếp tục, SV năm nhất)
+    // 1. Đọc từ mục "Danh sách phản hồi (N)"
     const allTextBlocks = Array.from(document.querySelectorAll("div, li, article"));
     allTextBlocks.forEach((el) => {
       const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (!txt || txt.length > 300) return;
       if (/Dễ dùng:\s*\d/i.test(txt) && /Hiệu quả:\s*\d/i.test(txt)) {
+        if (el.querySelector("div")?.textContent?.includes("Dễ dùng:")) return;
         const easeM = txt.match(/Dễ dùng:\s*(\d+(?:\.\d+)?)/i);
         const effM = txt.match(/Hiệu quả:\s*(\d+(?:\.\d+)?)/i);
         const m3M = txt.match(/3M:\s*(M[123])/i);
         const contM = txt.match(/Tiếp tục:\s*(Có|Không)/i);
-        const isFresh = /SV năm nhất|năm nhất/i.test(txt);
-        // Tránh đếm trùng container cha
-        if (!el.querySelector("div")?.textContent?.includes("Dễ dùng:")) {
-          records.push({
-            isFreshman: isFresh,
-            ease: easeM ? parseFloat(easeM[1]) : null,
-            effect: effM ? parseFloat(effM[1]) : null,
-            principle: m3M ? m3M[1].toUpperCase() : null,
-            cont: contM ? contM[1].toLowerCase() === "có" : false
-          });
-        }
+        records.push({
+          isFreshman: /SV năm nhất|năm nhất/i.test(txt),
+          ease: easeM ? parseFloat(easeM[1]) : null,
+          effect: effM ? parseFloat(effM[1]) : null,
+          principle: m3M ? m3M[1].toUpperCase() : null,
+          cont: contM ? contM[1].toLowerCase() === "có" : false
+        });
       }
     });
 
-    // 2. Đọc thêm số lượng & nhãn Có/Không từ bảng "Phản hồi người dùng đã lưu"
+    // 2. Đọc số lượng từ bảng "Phản hồi người dùng đã lưu"
     let onlineCount = 0;
     const savedHeading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p"))
       .find(el => (el.textContent || "").includes("Phản hồi người dùng đã lưu") && el.children.length <= 2);
     if (savedHeading && savedHeading.parentElement) {
-      const wrapTxt = savedHeading.parentElement.textContent || "";
-      const cm = wrapTxt.match(/(\d+)\s*phản hồi/i);
+      const cm = (savedHeading.parentElement.textContent || "").match(/(\d+)\s*phản hồi/i);
       if (cm) onlineCount = parseInt(cm[1], 10) || 0;
     }
 
     const total = Math.max(records.length, onlineCount);
-    if (total === 0) return;
+
+    // QUAN TRỌNG: Khi total === 0 thì reset sạch về mặc định, không return sớm
+    if (total === 0) {
+      setStatValue("Số phản hồi", 0);
+      setStatValue("Tỷ lệ SV năm nhất", "0%");
+      setStatValue("Điểm dễ dùng TB", 0);
+      setStatValue("Điểm hiệu quả TB", 0);
+      setStatValue("Tiếp tục sử dụng", 0);
+      setStatValue("Nguyên tắc hữu ích nhất", "Chưa có dữ liệu");
+      return;
+    }
 
     const freshCnt = records.filter(r => r.isFreshman).length;
     const easeArr = records.map(r => r.ease).filter(v => v !== null);
@@ -2245,29 +2251,24 @@
     const contCnt = records.filter(r => r.cont).length;
 
     const pMap = {};
-    records.forEach(r => {
-      if (r.principle) pMap[r.principle] = (pMap[r.principle] || 0) + 1;
-    });
-    let topP = "Chưa có dữ liệu";
-    let maxP = 0;
+    records.forEach(r => { if (r.principle) pMap[r.principle] = (pMap[r.principle] || 0) + 1; });
+    let topP = "Chưa có dữ liệu", maxP = 0;
     for (const [k, v] of Object.entries(pMap)) {
       if (v > maxP) { maxP = v; topP = k; }
     }
 
     setStatValue("Số phản hồi", total);
     setStatValue("Tỷ lệ SV năm nhất", Math.round((freshCnt / total) * 100) + "%");
-    setStatValue("Điểm dễ dùng TB", easeArr.length ? (easeArr.reduce((a, b) => a + b, 0) / easeArr.length).toFixed(1).replace(/\.0$/, "") : "0");
-    setStatValue("Điểm hiệu quả TB", effArr.length ? (effArr.reduce((a, b) => a + b, 0) / effArr.length).toFixed(1).replace(/\.0$/, "") : "0");
+    setStatValue("Điểm dễ dùng TB", easeArr.length ? (easeArr.reduce((a, b) => a + b, 0) / easeArr.length).toFixed(1).replace(/\.0$/, "") : 0);
+    setStatValue("Điểm hiệu quả TB", effArr.length ? (effArr.reduce((a, b) => a + b, 0) / effArr.length).toFixed(1).replace(/\.0$/, "") : 0);
     setStatValue("Tiếp tục sử dụng", contCnt);
     setStatValue("Nguyên tắc hữu ích nhất", topP);
   }
 
-  // Tự động cập nhật ngay và mỗi khi DOM thay đổi
   parseFromVisibleLists();
-  setInterval(parseFromVisibleLists, 1200);
-  new MutationObserver(() => {
-    setTimeout(parseFromVisibleLists, 150);
-  }).observe(document.body, { childList: true, subtree: true });
+  setInterval(parseFromVisibleLists, 1000);
+  new MutationObserver(() => setTimeout(parseFromVisibleLists, 100))
+    .observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <!-- === /Đồng bộ thống kê Phản hồi dùng thử === -->
