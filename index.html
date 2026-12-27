@@ -2182,9 +2182,11 @@
     });
   </script>
 </body>
-  <!-- === Đồng bộ thống kê Phản hồi dùng thử (reset đúng khi xoá) === -->
+  <!-- === Đồng bộ toàn bộ phản hồi & xoá đồng bộ từ Admin (Firebase) === -->
 <script>
 (() => {
+  const FB_FEEDBACK_PATH = "feedback"; // Đường dẫn node phản hồi trên Firebase
+
   function setStatValue(label, value) {
     const els = document.querySelectorAll("div, p, span, label");
     for (const el of els) {
@@ -2199,42 +2201,8 @@
     return false;
   }
 
-  function parseFromVisibleLists() {
-    const records = [];
-
-    // 1. Đọc từ mục "Danh sách phản hồi (N)"
-    const allTextBlocks = Array.from(document.querySelectorAll("div, li, article"));
-    allTextBlocks.forEach((el) => {
-      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt || txt.length > 300) return;
-      if (/Dễ dùng:\s*\d/i.test(txt) && /Hiệu quả:\s*\d/i.test(txt)) {
-        if (el.querySelector("div")?.textContent?.includes("Dễ dùng:")) return;
-        const easeM = txt.match(/Dễ dùng:\s*(\d+(?:\.\d+)?)/i);
-        const effM = txt.match(/Hiệu quả:\s*(\d+(?:\.\d+)?)/i);
-        const m3M = txt.match(/3M:\s*(M[123])/i);
-        const contM = txt.match(/Tiếp tục:\s*(Có|Không)/i);
-        records.push({
-          isFreshman: /SV năm nhất|năm nhất/i.test(txt),
-          ease: easeM ? parseFloat(easeM[1]) : null,
-          effect: effM ? parseFloat(effM[1]) : null,
-          principle: m3M ? m3M[1].toUpperCase() : null,
-          cont: contM ? contM[1].toLowerCase() === "có" : false
-        });
-      }
-    });
-
-    // 2. Đọc số lượng từ bảng "Phản hồi người dùng đã lưu"
-    let onlineCount = 0;
-    const savedHeading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p"))
-      .find(el => (el.textContent || "").includes("Phản hồi người dùng đã lưu") && el.children.length <= 2);
-    if (savedHeading && savedHeading.parentElement) {
-      const cm = (savedHeading.parentElement.textContent || "").match(/(\d+)\s*phản hồi/i);
-      if (cm) onlineCount = parseInt(cm[1], 10) || 0;
-    }
-
-    const total = Math.max(records.length, onlineCount);
-
-    // QUAN TRỌNG: Khi total === 0 thì reset sạch về mặc định, không return sớm
+  function updateStats(items) {
+    const total = items.length;
     if (total === 0) {
       setStatValue("Số phản hồi", 0);
       setStatValue("Tỷ lệ SV năm nhất", "0%");
@@ -2245,13 +2213,29 @@
       return;
     }
 
-    const freshCnt = records.filter(r => r.isFreshman).length;
-    const easeArr = records.map(r => r.ease).filter(v => v !== null);
-    const effArr = records.map(r => r.effect).filter(v => v !== null);
-    const contCnt = records.filter(r => r.cont).length;
-
+    let freshCnt = 0, easeSum = 0, easeCnt = 0, effSum = 0, effCnt = 0, contCnt = 0;
     const pMap = {};
-    records.forEach(r => { if (r.principle) pMap[r.principle] = (pMap[r.principle] || 0) + 1; });
+
+    items.forEach(({ data: it }) => {
+      if (!it || typeof it !== "object") return;
+      const role = String(it.role || it.object || it.doiTuong || it.isFreshman || "").toLowerCase();
+      if (it.isFreshman === true || role === "có" || role === "co" || role.includes("năm nhất")) freshCnt++;
+
+      const ease = parseFloat(it.ease ?? it.deDung ?? it.diemDeDung ?? it.usability);
+      if (Number.isFinite(ease) && ease > 0) { easeSum += ease; easeCnt++; }
+
+      const eff = parseFloat(it.effect ?? it.hieuQua ?? it.diemHieuQua ?? it.effectiveness);
+      if (Number.isFinite(eff) && eff > 0) { effSum += eff; effCnt++; }
+
+      const keep = String(it.continue ?? it.tiepTuc ?? it.willContinue ?? "").toLowerCase();
+      if (it.continue === true || keep === "có" || keep === "co" || keep === "yes") contCnt++;
+
+      const pr = String(it.principle || it.nguyenTac || it.bestPrinciple || "").trim().toUpperCase();
+      if (pr && (pr === "M1" || pr === "M2" || pr === "M3")) {
+        pMap[pr] = (pMap[pr] || 0) + 1;
+      }
+    });
+
     let topP = "Chưa có dữ liệu", maxP = 0;
     for (const [k, v] of Object.entries(pMap)) {
       if (v > maxP) { maxP = v; topP = k; }
@@ -2259,19 +2243,132 @@
 
     setStatValue("Số phản hồi", total);
     setStatValue("Tỷ lệ SV năm nhất", Math.round((freshCnt / total) * 100) + "%");
-    setStatValue("Điểm dễ dùng TB", easeArr.length ? (easeArr.reduce((a, b) => a + b, 0) / easeArr.length).toFixed(1).replace(/\.0$/, "") : 0);
-    setStatValue("Điểm hiệu quả TB", effArr.length ? (effArr.reduce((a, b) => a + b, 0) / effArr.length).toFixed(1).replace(/\.0$/, "") : 0);
+    setStatValue("Điểm dễ dùng TB", easeCnt ? (easeSum / easeCnt).toFixed(1).replace(/\.0$/, "") : 0);
+    setStatValue("Điểm hiệu quả TB", effCnt ? (effSum / effCnt).toFixed(1).replace(/\.0$/, "") : 0);
     setStatValue("Tiếp tục sử dụng", contCnt);
     setStatValue("Nguyên tắc hữu ích nhất", topP);
   }
 
-  parseFromVisibleLists();
-  setInterval(parseFromVisibleLists, 1000);
-  new MutationObserver(() => setTimeout(parseFromVisibleLists, 100))
-    .observe(document.body, { childList: true, subtree: true });
+  function isAdminMode() {
+    // Kiểm tra trạng thái Admin (nút khiên 🛡️ hoặc class admin đang bật)
+    const adminBtn = document.getElementById("tm-admin-btn");
+    return document.body.classList.contains("is-admin")
+      || document.body.classList.contains("admin-mode")
+      || (adminBtn && adminBtn.textContent.includes("🛡"));
+  }
+
+  function renderSharedFeedbackList(items) {
+    // Tìm khung "Danh sách phản hồi (...)"
+    const heading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong"))
+      .find(el => /Danh sách phản hồi/i.test(el.textContent || "") && el.children.length <= 1);
+    if (!heading) return;
+
+    heading.textContent = `Danh sách phản hồi (${items.length})`;
+    const container = heading.nextElementSibling || heading.parentElement;
+    if (!container) return;
+
+    let listBox = document.getElementById("tm-shared-fb-list");
+    if (!listBox) {
+      listBox = document.createElement("div");
+      listBox.id = "tm-shared-fb-list";
+      listBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:8px;";
+      heading.insertAdjacentElement("afterend", listBox);
+    }
+
+    // Ẩn danh sách cũ chỉ lưu cục bộ trong localStorage để tránh hiện trùng
+    Array.from(listBox.parentElement.children).forEach((ch) => {
+      if (ch !== heading && ch !== listBox && /Dễ dùng:|Hiệu quả:|Chưa có phản hồi/i.test(ch.textContent || "")) {
+        ch.style.display = "none";
+      }
+    });
+
+    listBox.innerHTML = "";
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.textContent = "Chưa có phản hồi nào.";
+      empty.style.cssText = "padding:12px;text-align:center;opacity:0.7;font-size:14px;";
+      listBox.appendChild(empty);
+      return;
+    }
+
+    const showDelete = isAdminMode();
+    items.slice().reverse().forEach(({ key, data: it }) => {
+      const card = document.createElement("div");
+      card.style.cssText = "padding:10px 12px;border:1px solid #E2E8F0;border-radius:10px;background:inherit;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;";
+
+      const name = it.name || it.ten || it.user || "Ẩn danh";
+      const isFresh = (it.isFreshman === true || String(it.isFreshman || it.role || "").toLowerCase().includes("có") || String(it.role || "").toLowerCase().includes("năm nhất")) ? " (SV năm nhất)" : "";
+      const ease = it.ease ?? it.deDung ?? "-";
+      const eff = it.effect ?? it.hieuQua ?? "-";
+      const pr = it.principle || it.nguyenTac || "-";
+      const cont = (it.continue === true || String(it.continue || it.tiepTuc || "").toLowerCase().includes("có")) ? "Có" : "Không";
+      const note = it.note || it.comment || it.gopY || "";
+
+      const info = document.createElement("div");
+      info.style.cssText = "flex:1;min-width:0;font-size:13px;line-height:1.45;";
+      info.innerHTML = `<div><strong>${name}</strong>${isFresh}</div>`
+        + `<div style="opacity:0.85;">Dễ dùng: ${ease}/5 • Hiệu quả: ${eff}/5 • 3M: <strong>${pr}</strong> • Tiếp tục: <strong>${cont}</strong></div>`
+        + (note ? `<div style="margin-top:4px;opacity:0.9;">Góp ý: ${note}</div>` : "");
+      card.appendChild(info);
+
+      if (showDelete && key && window.firebase && firebase.database) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "Xoá";
+        delBtn.style.cssText = "color:#EF4444;background:transparent;border:none;font-weight:600;cursor:pointer;padding:2px 6px;flex-shrink:0;";
+        delBtn.onclick = () => {
+          firebase.database().ref(`${FB_FEEDBACK_PATH}/${key}`).remove();
+        };
+        card.appendChild(delBtn);
+      }
+
+      listBox.appendChild(card);
+    });
+  }
+
+  function startSync() {
+    if (!(window.firebase && firebase.database)) return false;
+    const ref = firebase.database().ref(FB_FEEDBACK_PATH);
+
+    ref.on("value", (snap) => {
+      const val = snap.val();
+      const items = val ? Object.entries(val).map(([key, data]) => ({ key, data })) : [];
+      updateStats(items);
+      renderSharedFeedbackList(items);
+    });
+
+    return true;
+  }
+
+  // Lắng nghe nút xoá trong bảng Admin ("Phản hồi người dùng đã lưu") để xoá đồng thời trên Firebase
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+    if (txt === "×" || txt === "✕" || txt.toLowerCase() === "xoá" || txt.toLowerCase() === "xóa") {
+      // Ép tải lại danh sách đồng bộ sau khi Firebase xử lý xoá
+      setTimeout(() => {
+        if (window.firebase && firebase.database) {
+          firebase.database().ref(FB_FEEDBACK_PATH).once("value", (snap) => {
+            const val = snap.val();
+            const items = val ? Object.entries(val).map(([key, data]) => ({ key, data })) : [];
+            updateStats(items);
+            renderSharedFeedbackList(items);
+          });
+        }
+      }, 350);
+    }
+  });
+
+  // Khởi động kết nối Firebase (retry nếu Firebase load sau script này)
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    if (startSync() || tries > 20) clearInterval(t);
+  }, 400);
 })();
 </script>
-<!-- === /Đồng bộ thống kê Phản hồi dùng thử === -->
+<!-- === /Đồng bộ toàn bộ phản hồi & xoá đồng bộ từ Admin === -->
   <!-- === Vá lỗi chế độ tối (đồng bộ nền trắng & chữ đen bị chìm) === -->
 <style id="tm-dark-mode-fix">
   /* 1. Khung trắng, card, hộp trống & thanh nav dưới cùng */
