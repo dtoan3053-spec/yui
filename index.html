@@ -2960,10 +2960,47 @@
 })();
 </script>
 <!-- === /Ẩn Danh sách phản hồi với người dùng thường === -->
-  <!-- === 3M Focus Admin Mode v4 (Quản lý Phản hồi + Xóa Nhóm chat) === -->
+  <!-- === 3M Focus Admin Mode v5 (Gọn + Xem tin nhóm) + Bạn đồng hành === -->
+<style id="tm-admin-v5-style">
+  #tm-admin-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    transition: transform 0.15s ease, background-color 0.2s ease;
+  }
+  #tm-admin-btn:active { transform: scale(0.92); }
+  #tm-admin-btn.tm-fixed-fallback {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 9999;
+  }
+  .tm-buddy-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tm-st-focus { background: #CCFBF1; color: #0F766E; }
+  .tm-st-break { background: #E0F2FE; color: #0369A1; }
+  .tm-st-idle  { background: #E5E7EB; color: #4B5563; }
+</style>
+
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, remove, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, push, remove, onValue, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const ADMIN_PASS = "minhquyet2026"; // Đổi mật khẩu Admin của bạn tại đây
   const KEY = "3m_is_admin";
@@ -2983,14 +3020,38 @@
     || initializeApp(firebaseConfig, "tmAdminApp");
   const db = getDatabase(app);
 
-  // Nút Admin nổi
+  // ===== 1. Nút Admin nhỏ gọn gắn vào thanh đốm lửa =====
   const btn = document.createElement("button");
   btn.id = "tm-admin-btn";
   btn.type = "button";
-  btn.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:9999;padding:7px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.5);font-size:12px;font-weight:700;cursor:pointer;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.3);";
-  document.body.appendChild(btn);
+  btn.title = "Quản trị Admin";
+  btn.setAttribute("aria-label", "Quản trị Admin");
 
-  // Hộp đăng nhập Admin (không dùng prompt/alert)
+  function mountAdminBtn() {
+    const bar = document.getElementById("tm-streak-bar");
+    if (bar) {
+      let rightWrap = bar.querySelector("#tm-streak-right-wrap");
+      if (!rightWrap) {
+        const sub = bar.querySelector("#tm-streak-sub");
+        rightWrap = document.createElement("div");
+        rightWrap.id = "tm-streak-right-wrap";
+        rightWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;";
+        if (sub) rightWrap.appendChild(sub);
+        bar.appendChild(rightWrap);
+      }
+      if (btn.parentElement !== rightWrap) {
+        btn.classList.remove("tm-fixed-fallback");
+        rightWrap.appendChild(btn);
+      }
+    } else if (!document.body.contains(btn)) {
+      btn.classList.add("tm-fixed-fallback");
+      document.body.appendChild(btn);
+    }
+  }
+  mountAdminBtn();
+  new MutationObserver(mountAdminBtn).observe(document.documentElement, { childList: true, subtree: true });
+
+  // ===== 2. Hộp đăng nhập Admin (không dùng prompt/alert) =====
   const loginModal = document.createElement("div");
   loginModal.id = "tm-admin-login-modal";
   loginModal.style.cssText = "display:none;position:fixed;inset:0;z-index:10006;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
@@ -3008,22 +3069,30 @@
   `;
   document.body.appendChild(loginModal);
 
-  // Bảng quản trị Admin (2 tab: Phản hồi & Nhóm chat)
+  // ===== 3. Bảng quản trị Admin (Phản hồi + Nhóm chat + Xem tin nhắn) =====
   const panel = document.createElement("div");
   panel.id = "tm-admin-panel";
   panel.style.cssText = "display:none;position:fixed;inset:0;z-index:10005;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
   panel.innerHTML = `
-    <div style="width:100%;max-width:420px;max-height:80vh;background:#1E293B;color:#F8FAFC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #2DD4BF;">
-      <div style="padding:12px 14px;background:#0F766E;display:flex;align-items:center;justify-content:space-between;">
-        <b style="font-size:14px;">🛡️ Quản trị hệ thống (Admin)</b>
+    <div style="width:100%;max-width:440px;max-height:82vh;background:#1E293B;color:#F8FAFC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #2DD4BF;">
+      <div style="padding:12px 14px;background:#0F766E;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <b id="tm-admin-title" style="font-size:14px;">🛡️ Quản trị hệ thống (Admin)</b>
         <button id="tm-admin-close" type="button" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;">Đóng</button>
       </div>
-      <div style="display:flex;gap:6px;padding:8px 12px;background:#0F172A;border-bottom:1px solid #334155;">
+      <div id="tm-admin-tabs" style="display:flex;gap:6px;padding:8px 12px;background:#0F172A;border-bottom:1px solid #334155;">
         <button id="tm-tab-fb" type="button" style="flex:1;padding:7px;border-radius:8px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;background:#0F766E;color:#fff;">📝 Phản hồi</button>
         <button id="tm-tab-rooms" type="button" style="flex:1;padding:7px;border-radius:8px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;background:#1E293B;color:#CBD5E1;">💬 Nhóm chat</button>
       </div>
       <div id="tm-admin-list" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
       <div id="tm-admin-rooms" style="display:none;padding:12px;overflow-y:auto;flex-direction:column;gap:8px;flex:1;"></div>
+      <div id="tm-admin-room-msgs-wrap" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+        <div style="padding:8px 12px;background:#0F172A;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button id="tm-admin-back-rooms" type="button" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;">← Danh sách</button>
+          <span id="tm-admin-viewing-room" style="font-size:12.5px;font-weight:700;color:#2DD4BF;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <button id="tm-admin-del-current-room" type="button" style="background:#EF4444;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;">Xóa nhóm</button>
+        </div>
+        <div id="tm-admin-room-msgs" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
+      </div>
       <div style="padding:10px 12px;border-top:1px solid #334155;">
         <button id="tm-admin-logout" type="button" style="width:100%;background:#DC2626;color:#fff;border:none;border-radius:8px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;">Đăng xuất Admin</button>
       </div>
@@ -3033,32 +3102,53 @@
 
   const pwInput = loginModal.querySelector("#tm-admin-pw-input");
   const pwErr = loginModal.querySelector("#tm-admin-pw-err");
+  const tabsBar = panel.querySelector("#tm-admin-tabs");
   const tabFb = panel.querySelector("#tm-tab-fb");
   const tabRooms = panel.querySelector("#tm-tab-rooms");
   const listEl = panel.querySelector("#tm-admin-list");
   const roomsEl = panel.querySelector("#tm-admin-rooms");
+  const msgsWrap = panel.querySelector("#tm-admin-room-msgs-wrap");
+  const msgsEl = panel.querySelector("#tm-admin-room-msgs");
+  const viewingRoomEl = panel.querySelector("#tm-admin-viewing-room");
+  const backRoomsBtn = panel.querySelector("#tm-admin-back-rooms");
+  const delCurrentRoomBtn = panel.querySelector("#tm-admin-del-current-room");
 
   const isAdmin = () => localStorage.getItem(KEY) === "1";
   let listenersAttached = false;
   let roomMetaData = {};
   let roomsData = {};
   let roomMembersData = {};
+  let activeViewMsgRef = null;
+  let viewingRoomId = null;
 
   function updateBtn() {
     if (isAdmin()) {
-      btn.textContent = "🛡️ Admin: BẬT";
+      btn.textContent = "🛡️";
       btn.style.background = "#0F766E";
       btn.style.color = "#FFFFFF";
+      btn.style.borderColor = "#2DD4BF";
       document.body.setAttribute("data-tm-admin", "1");
     } else {
-      btn.textContent = "🔑 Admin";
-      btn.style.background = "#1E293B";
-      btn.style.color = "#E2E8F0";
+      btn.textContent = "🔑";
+      btn.style.background = "#F1F5F9";
+      btn.style.color = "#334155";
+      btn.style.borderColor = "rgba(148,163,184,0.5)";
       document.body.removeAttribute("data-tm-admin");
     }
   }
 
+  function stopViewingRoomMsgs() {
+    if (activeViewMsgRef) {
+      off(activeViewMsgRef);
+      activeViewMsgRef = null;
+    }
+    viewingRoomId = null;
+  }
+
   function switchTab(which) {
+    stopViewingRoomMsgs();
+    tabsBar.style.display = "flex";
+    msgsWrap.style.display = "none";
     const isFb = which === "fb";
     listEl.style.display = isFb ? "flex" : "none";
     roomsEl.style.display = isFb ? "none" : "flex";
@@ -3095,6 +3185,75 @@
     };
   }
 
+  async function deleteRoomAll(roomId) {
+    await Promise.all([
+      remove(ref(db, `rooms/${roomId}`)),
+      remove(ref(db, `roomMembers/${roomId}`)),
+      remove(ref(db, `roomKicked/${roomId}`)),
+      remove(ref(db, `roomMeta/${roomId}`))
+    ]);
+  }
+
+  function openRoomMessages(roomId) {
+    stopViewingRoomMsgs();
+    viewingRoomId = roomId;
+    tabsBar.style.display = "none";
+    listEl.style.display = "none";
+    roomsEl.style.display = "none";
+    msgsWrap.style.display = "flex";
+    viewingRoomEl.textContent = `Phòng: ${roomId}`;
+    msgsEl.innerHTML = `<div style="text-align:center;font-size:12.5px;opacity:0.75;padding:12px;">Đang tải tin nhắn...</div>`;
+
+    attachTwoTapDelete(delCurrentRoomBtn, "Xóa nhóm", "Chắc chắn?", async () => {
+      await deleteRoomAll(roomId);
+      delCurrentRoomBtn.disabled = false;
+      delCurrentRoomBtn.textContent = "Xóa nhóm";
+      delCurrentRoomBtn.style.background = "#EF4444";
+      switchTab("rooms");
+    });
+
+    activeViewMsgRef = query(ref(db, `rooms/${roomId}`), limitToLast(120));
+    onValue(activeViewMsgRef, (snap) => {
+      if (!isAdmin() || viewingRoomId !== roomId) return;
+      const val = snap.val();
+      msgsEl.innerHTML = "";
+      if (!val) {
+        msgsEl.innerHTML = `<div style="text-align:center;font-size:13px;opacity:0.75;padding:14px;">Phòng này chưa có tin nhắn nào.</div>`;
+        return;
+      }
+      Object.values(val)
+        .sort((a, b) => (a?.time || 0) - (b?.time || 0))
+        .forEach((m) => {
+          const card = document.createElement("div");
+          if (m.system) {
+            card.style.cssText = "text-align:center;font-size:11.5px;opacity:0.8;padding:4px 8px;border-radius:8px;background:rgba(148,163,184,0.12);";
+            card.textContent = m.text || "";
+          } else {
+            card.style.cssText = "padding:8px 10px;border-radius:10px;background:#0F172A;border:1px solid #334155;font-size:12.5px;line-height:1.4;";
+            const head = document.createElement("div");
+            head.style.cssText = "display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:11.5px;";
+            const nameEl = document.createElement("b");
+            nameEl.style.color = "#2DD4BF";
+            nameEl.textContent = `${m.isOwner ? "👑 " : ""}${m.name || "Ẩn danh"}`;
+            const timeEl = document.createElement("span");
+            timeEl.style.opacity = "0.65";
+            timeEl.textContent = m.time
+              ? new Date(m.time).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })
+              : "";
+            head.appendChild(nameEl);
+            head.appendChild(timeEl);
+            const bodyEl = document.createElement("div");
+            bodyEl.style.cssText = "white-space:pre-wrap;word-break:break-word;color:#F1F5F9;";
+            bodyEl.textContent = m.text || "";
+            card.appendChild(head);
+            card.appendChild(bodyEl);
+          }
+          msgsEl.appendChild(card);
+        });
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    });
+  }
+
   function renderRooms() {
     if (!isAdmin()) return;
     const allKeys = Array.from(new Set([
@@ -3115,10 +3274,10 @@
       const msgCount = Object.keys(roomsData[roomId] || {}).length;
 
       const row = document.createElement("div");
-      row.style.cssText = "padding:10px;border-radius:10px;background:#0F172A;border:1px solid #334155;display:flex;justify-content:space-between;gap:8px;align-items:center;";
+      row.style.cssText = "padding:10px;border-radius:10px;background:#0F172A;border:1px solid #334155;display:flex;flex-direction:column;gap:8px;";
 
       const info = document.createElement("div");
-      info.style.cssText = "min-width:0;flex:1;font-size:12px;line-height:1.45;";
+      info.style.cssText = "font-size:12.5px;line-height:1.45;";
       const title = document.createElement("b");
       title.textContent = `${roomId}${meta.passwordHash ? " 🔒" : ""}`;
       const sub = document.createElement("div");
@@ -3127,21 +3286,25 @@
       info.appendChild(title);
       info.appendChild(sub);
 
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:6px;";
+
+      const viewBtn = document.createElement("button");
+      viewBtn.type = "button";
+      viewBtn.textContent = "Xem tin";
+      viewBtn.style.cssText = "flex:1;background:#0284C7;color:#fff;border:none;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;";
+      viewBtn.onclick = () => openRoomMessages(roomId);
+
       const del = document.createElement("button");
       del.type = "button";
       del.textContent = "Xóa nhóm";
-      del.style.cssText = "background:#EF4444;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0;";
-      attachTwoTapDelete(del, "Xóa nhóm", "Chắc chắn?", async () => {
-        await Promise.all([
-          remove(ref(db, `rooms/${roomId}`)),
-          remove(ref(db, `roomMembers/${roomId}`)),
-          remove(ref(db, `roomKicked/${roomId}`)),
-          remove(ref(db, `roomMeta/${roomId}`))
-        ]);
-      });
+      del.style.cssText = "flex:1;background:#EF4444;color:#fff;border:none;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;";
+      attachTwoTapDelete(del, "Xóa nhóm", "Chắc chắn?", () => deleteRoomAll(roomId));
 
+      actions.appendChild(viewBtn);
+      actions.appendChild(del);
       row.appendChild(info);
-      row.appendChild(del);
+      row.appendChild(actions);
       roomsEl.appendChild(row);
     });
   }
@@ -3216,23 +3379,138 @@
 
   tabFb.onclick = () => switchTab("fb");
   tabRooms.onclick = () => switchTab("rooms");
+  backRoomsBtn.onclick = () => switchTab("rooms");
 
   loginModal.querySelector("#tm-admin-login-ok").onclick = submitLogin;
   loginModal.querySelector("#tm-admin-login-cancel").onclick = () => { loginModal.style.display = "none"; };
   loginModal.addEventListener("click", (e) => { if (e.target === loginModal) loginModal.style.display = "none"; });
   pwInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitLogin(); });
 
-  panel.querySelector("#tm-admin-close").onclick = () => { panel.style.display = "none"; };
+  panel.querySelector("#tm-admin-close").onclick = () => { stopViewingRoomMsgs(); panel.style.display = "none"; };
   panel.querySelector("#tm-admin-logout").onclick = () => {
+    stopViewingRoomMsgs();
     localStorage.removeItem(KEY);
     panel.style.display = "none";
     updateBtn();
   };
-  panel.addEventListener("click", (e) => { if (e.target === panel) panel.style.display = "none"; });
+  panel.addEventListener("click", (e) => { if (e.target === panel) { stopViewingRoomMsgs(); panel.style.display = "none"; } });
 
   updateBtn();
+
+  // ===== 4. Tính năng Bạn đồng hành (Trạng thái học + Nhắc nhẹ trong phòng chat) =====
+  let lastBuddyPush = "";
+  let watchedBuddyRoom = null;
+  let buddyMembersRef = null;
+  let buddyLatestMembers = {};
+
+  function getMyCurrentRoom() {
+    const label = document.getElementById("chat-room-label")?.textContent || "";
+    const m = label.match(/Phòng:\s*([a-z0-9_-]+)/i);
+    return m ? m[1].toLowerCase() : null;
+  }
+
+  function getMyStudyStatus() {
+    const end = Number(localStorage.getItem("3m_timer_end") || 0);
+    const isBreak = localStorage.getItem("3m_timer_break") === "1";
+    if (end && end > Date.now()) {
+      return isBreak ? "break" : "focus";
+    }
+    return isBreak ? "break" : "idle";
+  }
+
+  function statusBadgeHTML(st) {
+    if (st === "focus") return `<span class="tm-buddy-status tm-st-focus">🎯 Đang tập trung</span>`;
+    if (st === "break") return `<span class="tm-buddy-status tm-st-break">☕ Đang nghỉ</span>`;
+    return `<span class="tm-buddy-status tm-st-idle">💤 Chưa bắt đầu</span>`;
+  }
+
+  function syncMyBuddyStatus() {
+    const room = getMyCurrentRoom();
+    const uid = localStorage.getItem("3m_chat_uid");
+    const name = localStorage.getItem("3m_chat_name") || "Bạn học";
+    if (!room || !uid) return;
+
+    const st = getMyStudyStatus();
+    const sig = `${room}|${uid}|${st}`;
+    if (sig !== lastBuddyPush) {
+      lastBuddyPush = sig;
+      set(ref(db, `roomMembers/${room}/${uid}`), {
+        name,
+        status: st,
+        lastSeen: Date.now()
+      }).catch(() => {});
+    }
+
+    if (room !== watchedBuddyRoom) {
+      if (buddyMembersRef) off(buddyMembersRef);
+      watchedBuddyRoom = room;
+      buddyMembersRef = ref(db, `roomMembers/${room}`);
+      onValue(buddyMembersRef, (snap) => {
+        buddyLatestMembers = snap.val() || {};
+        renderBuddyStrip();
+      });
+    }
+  }
+
+  function renderBuddyStrip() {
+    const memberPanel = document.getElementById("chat-member-panel");
+    if (!memberPanel || !watchedBuddyRoom) return;
+    let strip = document.getElementById("tm-buddy-strip");
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "tm-buddy-strip";
+      strip.style.cssText = "margin-bottom:8px;padding:8px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0;font-size:12px;";
+      memberPanel.insertBefore(strip, memberPanel.firstChild);
+    }
+
+    const myUid = localStorage.getItem("3m_chat_uid");
+    const myName = localStorage.getItem("3m_chat_name") || "Bạn học";
+    const entries = Object.entries(buddyLatestMembers || {});
+    if (!entries.length) {
+      strip.style.display = "none";
+      return;
+    }
+    strip.style.display = "block";
+    const focusCount = entries.filter(([, v]) => v?.status === "focus").length;
+    strip.innerHTML = `<div style="font-weight:700;color:#0F766E;margin-bottom:6px;">🤝 Bạn đồng hành (${focusCount}/${entries.length} đang tập trung)</div>`;
+
+    entries.forEach(([uid, info]) => {
+      const st = info?.status || "idle";
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;";
+      const left = document.createElement("div");
+      left.style.cssText = "display:flex;align-items:center;gap:6px;min-width:0;";
+      const nameSpan = document.createElement("span");
+      nameSpan.style.cssText = "font-weight:600;color:#111827;";
+      nameSpan.textContent = `${info?.name || "Ẩn danh"}${uid === myUid ? " (bạn)" : ""}`;
+      left.appendChild(nameSpan);
+      left.insertAdjacentHTML("beforeend", statusBadgeHTML(st));
+      row.appendChild(left);
+
+      if (uid !== myUid && st === "idle") {
+        const nudge = document.createElement("button");
+        nudge.type = "button";
+        nudge.textContent = "👋 Nhắc nhẹ";
+        nudge.style.cssText = "background:#F59E0B;color:#111827;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+        nudge.onclick = async () => {
+          nudge.disabled = true;
+          nudge.textContent = "Đã nhắc";
+          await push(ref(db, `rooms/${watchedBuddyRoom}`), {
+            system: true,
+            text: `👋 ${myName} nhắc nhẹ ${info?.name || "bạn"}: bắt đầu phiên học cùng nhau nhé!`,
+            time: Date.now()
+          });
+        };
+        row.appendChild(nudge);
+      }
+      strip.appendChild(row);
+    });
+  }
+
+  setInterval(syncMyBuddyStatus, 1800);
+  document.addEventListener("click", () => setTimeout(syncMyBuddyStatus, 350));
 </script>
-<!-- === /3M Focus Admin Mode v4 === -->
+<!-- === /3M Focus Admin Mode v5 + Bạn đồng hành === -->
   <!-- === 3M Focus Unified Upgrade v5 (Instant Hide + Feedback + Full Guide + Chat) === -->
 <style id="3m-upgrade-styles">
   @keyframes tmGlowBreak {
