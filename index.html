@@ -2182,6 +2182,70 @@
     });
   </script>
 </body>
+  <!-- === Cập nhật Hướng dẫn ngắn gọn === -->
+<script>
+(() => {
+  function applyShortGuide() {
+    const body = document.getElementById("tm-guide-body");
+    if (!body || body.dataset.tmShort === "1") return;
+    body.dataset.tmShort = "1";
+    body.innerHTML = `
+      <div class="tm-g-item">
+        <div class="tm-g-title">🔥 Chuỗi học tập</div>
+        <ul class="tm-g-list">
+          <li>Mỗi ngày bấm <b>Bắt đầu</b> học (trừ <i>Nghỉ ngắn</i>) hoặc <b>Hoàn tất</b> → tăng <b>+1 đốm lửa</b>.</li>
+          <li>Nghỉ quá 1 ngày chuỗi sẽ về 0.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">⏱️ Đồng hồ tập trung</div>
+        <ul class="tm-g-list">
+          <li><b>Khởi động (5p)</b>: dễ vào nhịp khi ngại bắt đầu.</li>
+          <li><b>Pomodoro (25p)</b>: phiên học chính (chỉnh bằng +1/+5/-1/-5).</li>
+          <li><b>Nghỉ ngắn (5p)</b>: nghỉ mắt giữa các phiên.</li>
+          <li>Đang chạy sẽ khóa đổi chế độ — bấm <b>Tạm dừng</b> hoặc <b>Đặt lại</b> để đổi.</li>
+          <li>Bấm <b>Âm thanh</b> để bật/tắt chuông báo hết giờ.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">📅 Hạn chót &amp; nhắc nhở</div>
+        <ul class="tm-g-list">
+          <li>Chạm ô <b>Thời hạn / Hạn chót</b> (hoặc 📅) để chọn ngày trên lịch.</li>
+          <li>Còn <b>≤ 2 ngày</b> app sẽ tự hiện thanh nhắc trên cùng.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">💬 Chat nhóm</div>
+        <ul class="tm-g-list">
+          <li>Bấm nút <b>💬</b> (kéo thả được) → nhập tên, mã phòng, mật khẩu (trống = mở) → <b>Vào</b>.</li>
+          <li>Người tạo phòng đầu tiên là <b>Nhóm trưởng 👑</b> (xem TV, kick, xóa nhóm).</li>
+          <li>Tự khóa chat khi đang học, tự mở khi tạm dừng hoặc nghỉ.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">📝 Phản hồi dùng thử</div>
+        <ul class="tm-g-list">
+          <li>Vào mục <b>Phản hồi dùng thử</b>, điền góp ý rồi bấm <b>Lưu phản hồi</b>.</li>
+        </ul>
+      </div>
+
+      <div class="tm-g-item">
+        <div class="tm-g-title">📱 Mẹo iPhone</div>
+        <ul class="tm-g-list">
+          <li>Trong Safari: bấm <b>Chia sẻ → Thêm vào MH chính</b> để mở toàn màn hình như app thật.</li>
+        </ul>
+      </div>
+    `;
+  }
+  applyShortGuide();
+  new MutationObserver(applyShortGuide).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- === /Cập nhật Hướng dẫn ngắn gọn === -->
   <!-- === 3M Focus Date Picker & 2-Day Deadline Reminder v2 (Fix iPhone) === -->
 <style id="tm-deadline-style">
   #tm-deadline-banner {
