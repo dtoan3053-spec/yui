@@ -2182,6 +2182,198 @@
     });
   </script>
 </body>
+  <!-- === Thu gọn khung Danh sách TV & Bạn đồng hành === -->
+<style id="tm-compact-member-panel">
+  #chat-member-panel {
+    padding: 6px 8px !important;
+    max-height: 155px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Khung Bạn đồng hành gọn hơn */
+  #tm-buddy-strip {
+    padding: 5px 7px !important;
+    margin-bottom: 5px !important;
+    border-radius: 8px !important;
+    font-size: 11px !important;
+  }
+  #tm-buddy-strip > div:first-child {
+    margin-bottom: 3px !important;
+    font-size: 11px !important;
+  }
+  #tm-buddy-strip > div:not(:first-child) {
+    margin-bottom: 3px !important;
+    gap: 4px !important;
+  }
+  #tm-buddy-strip > div:last-child {
+    margin-bottom: 0 !important;
+  }
+
+  /* Badge trạng thái & nút Nhắc nhẹ nhỏ lại */
+  .tm-buddy-status {
+    font-size: 9.5px !important;
+    padding: 1px 5px !important;
+  }
+  #tm-buddy-strip button {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    border-radius: 5px !important;
+  }
+
+  /* Phần Danh sách thành viên gốc & nút Kick */
+  #chat-member-panel h4,
+  #chat-member-panel strong,
+  #chat-member-panel b {
+    font-size: 11.5px !important;
+  }
+  #chat-member-list {
+    margin: 3px 0 5px !important;
+    gap: 3px !important;
+  }
+  #chat-member-list > div {
+    padding: 2px 0 !important;
+    font-size: 11.5px !important;
+  }
+  #chat-member-list button {
+    font-size: 10px !important;
+    padding: 2px 7px !important;
+    border-radius: 5px !important;
+  }
+
+  /* Nút Xóa nhóm gọn và không bị cắt */
+  #chat-delete-room-btn {
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+    margin-top: 4px !important;
+    border-radius: 7px !important;
+  }
+</style>
+<!-- === /Thu gọn khung Danh sách TV & Bạn đồng hành === -->
+  <!-- === Thông báo nhỏ khi có người Nhắc nhẹ (Bạn đồng hành) === -->
+<style id="tm-nudge-toast-style">
+  #tm-nudge-toast {
+    display: none;
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    opacity: 0;
+    z-index: 10010;
+    width: calc(100% - 28px);
+    max-width: 380px;
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1.5px solid #F59E0B;
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #tm-nudge-toast.tm-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+
+<div id="tm-nudge-toast" role="status" aria-live="polite">
+  <span style="font-size:18px;flex-shrink:0;">👋</span>
+  <span id="tm-nudge-toast-text" style="flex:1;min-width:0;"></span>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDE8UV4Mf9iy4uLFhEqSpMbj03a608gHCE",
+    authDomain: "chat-ab141.firebaseapp.com",
+    databaseURL: "https://chat-ab141-default-rtdb.firebaseio.com",
+    projectId: "chat-ab141",
+    storageBucket: "chat-ab141.firebasestorage.app",
+    messagingSenderId: "640484474562",
+    appId: "1:640484474562:web:6c5efc46cb156bb77c455b"
+  };
+
+  const app = getApps().find((a) => a.name === "tmNudgeApp")
+    || getApps()[0]
+    || initializeApp(firebaseConfig, "tmNudgeApp");
+  const db = getDatabase(app);
+
+  const toast = document.getElementById("tm-nudge-toast");
+  const toastText = document.getElementById("tm-nudge-toast-text");
+  let toastTimer = null;
+
+  function showNudgeToast(msg) {
+    toastText.textContent = msg;
+    toast.style.display = "flex";
+    void toast.offsetWidth;
+    toast.classList.add("tm-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideNudgeToast, 4500);
+  }
+
+  function hideNudgeToast() {
+    toast.classList.remove("tm-show");
+    setTimeout(() => {
+      if (!toast.classList.contains("tm-show")) toast.style.display = "none";
+    }, 260);
+  }
+
+  toast.addEventListener("click", hideNudgeToast);
+
+  // Lắng nghe tin nhắc nhẹ mới trong phòng đang vào
+  let currentRoom = null;
+  let roomQueryRef = null;
+  const pageStartTime = Date.now();
+  const seenKeys = new Set();
+
+  function getRoomId() {
+    const label = document.getElementById("chat-room-label")?.textContent || "";
+    const m = label.match(/Phòng:\s*([a-z0-9_-]+)/i);
+    return m ? m[1].toLowerCase() : null;
+  }
+
+  function watchRoomForNudges() {
+    const room = getRoomId();
+    if (room === currentRoom) return;
+
+    if (roomQueryRef) {
+      off(roomQueryRef);
+      roomQueryRef = null;
+    }
+    currentRoom = room;
+    if (!room) return;
+
+    roomQueryRef = query(ref(db, `rooms/${room}`), limitToLast(5));
+    onChildAdded(roomQueryRef, (snap) => {
+      const key = snap.key;
+      const val = snap.val();
+      if (!val || !key || seenKeys.has(key)) return;
+      seenKeys.add(key);
+
+      // Chỉ hiện cho tin nhắc mới phát sinh sau khi mở trang (không hiện lại tin cũ)
+      if ((val.time || 0) < pageStartTime - 3000) return;
+      if (val.system && typeof val.text === "string" && val.text.includes("nhắc nhẹ")) {
+        showNudgeToast(val.text.replace(/^👋\s*/, ""));
+      }
+    });
+  }
+
+  setInterval(watchRoomForNudges, 1500);
+  document.addEventListener("click", () => setTimeout(watchRoomForNudges, 350));
+</script>
+<!-- === /Thông báo nhỏ khi có người Nhắc nhẹ === -->
   <!-- === Cập nhật Hướng dẫn ngắn gọn === -->
 <script>
 (() => {
