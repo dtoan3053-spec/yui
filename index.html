@@ -2182,7 +2182,7 @@
     });
   </script>
 </body>
-  <!-- === Hệ thống Phản hồi dùng thử đồng bộ (v2 - Firebase chung, Admin xoá trực tiếp, ẩn bảng cũ) === -->
+  <!-- === Hệ thống Phản hồi dùng thử đồng bộ (v2.1 - sửa lỗi mất màn hình) === -->
 <style id="tm-shared-fb-style">
   #tm-shared-fb-list {
     display: flex;
@@ -2208,20 +2208,13 @@
     line-height: 1.5;
     word-break: break-word;
   }
-  .tm-fb-meta {
-    opacity: 0.85;
-    margin-top: 2px;
-  }
+  .tm-fb-meta { opacity: 0.85; margin-top: 2px; }
   .tm-fb-note {
     margin-top: 5px;
     padding-top: 5px;
     border-top: 1px dashed rgba(148, 163, 184, 0.3);
   }
-  .tm-fb-time {
-    font-size: 11px;
-    opacity: 0.65;
-    margin-top: 4px;
-  }
+  .tm-fb-time { font-size: 11px; opacity: 0.65; margin-top: 4px; }
   .tm-fb-del {
     flex-shrink: 0;
     border: 1px solid rgba(239, 68, 68, 0.45);
@@ -2232,7 +2225,6 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
   }
   .tm-fb-del.confirming {
     background: #EF4444;
@@ -2270,12 +2262,17 @@
 
 <script>
 (() => {
-  // Nhánh Firebase riêng cho dữ liệu phản hồi đầy đủ (tránh lẫn bản ghi cũ chỉ có tên)
   const FB_PATH = "shared_feedback_v2";
-  // Chỉ điền URL Firebase (https://xxx.firebasedatabase.app) nếu app báo "Chưa tìm thấy URL Firebase"
   const FALLBACK_DB_URL = "";
 
-  let mode = null; // "sdk" | "rest"
+  const OTHER_SECTIONS = [
+    "Biểu mẫu thu phản hồi",
+    "Phản hồi dùng thử sản phẩm",
+    "Quản lý dữ liệu"
+  ];
+  const ALL_SECTIONS = [...OTHER_SECTIONS, "Danh sách phản hồi"];
+
+  let mode = null;
   let dbUrl = "";
   let cachedItems = [];
   let isRendering = false;
@@ -2284,6 +2281,8 @@
   let sdkBound = false;
   let restTimer = null;
   let lastAdminState = null;
+  let lastListSig = "";
+  let obsTimer = null;
 
   function esc(str) {
     return String(str ?? "")
@@ -2312,7 +2311,6 @@
     if (window.firebaseConfig?.databaseURL) return String(window.firebaseConfig.databaseURL).replace(/\/+$/, "");
     if (typeof window.FB_URL === "string" && window.FB_URL.includes("http")) return window.FB_URL.replace(/\/+$/, "");
     if (typeof window.FIREBASE_URL === "string" && window.FIREBASE_URL.includes("http")) return window.FIREBASE_URL.replace(/\/+$/, "");
-
     const re = /https:\/\/[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app)/;
     for (const s of document.scripts) {
       const m = (s.textContent || "").match(re);
@@ -2335,35 +2333,43 @@
       ));
   }
 
-  // 1. Xoá / ẩn hẳn khung "Phản hồi người dùng đã lưu"
-  function hideOldSavedFeedbackBox() {
-    const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong,span"))
-      .filter(el => el.children.length <= 2 && (el.textContent || "").includes("Phản hồi người dùng đã lưu"));
+  // Bảo vệ tuyệt đối: không bao giờ ẩn nhầm khung tab/trang chính
+  function isProtectedForHide(el) {
+    if (!el || !el.tagName) return true;
+    if (["HTML", "BODY", "MAIN"].includes(el.tagName)) return true;
+    if (/^(app|root|tm-streak-bar)$/i.test(el.id || "")) return true;
+    if (el.tagName === "SECTION" && /(tab|view|page|screen|survey|khao)/i.test((el.id || "") + " " + (el.className || ""))) return true;
+    if (el.querySelector("nav, #tm-streak-bar, #tm-shared-fb-list, select, textarea, form")) return true;
+    const txt = el.textContent || "";
+    return ALL_SECTIONS.some(s => txt.includes(s));
+  }
 
-    headings.forEach((h) => {
-      let cur = h;
-      let target = h;
-      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
-        const txt = cur.textContent || "";
-        if (txt.includes("Biểu mẫu thu phản hồi")
-          || txt.includes("Phản hồi dùng thử sản phẩm")
-          || txt.includes("Danh sách phản hồi")
-          || txt.includes("Quản lý dữ liệu")) {
-          break;
-        }
+  // 1. Chỉ ẩn đúng thẻ hộp "Phản hồi người dùng đã lưu" (bắt từ thẻ tiêu đề sâu nhất)
+  function hideOldSavedFeedbackBox() {
+    const candidates = Array.from(document.querySelectorAll("h1,h2,h3,h4,strong,span,p,div"))
+      .filter((el) => {
+        const txt = (el.textContent || "").trim();
+        if (!txt.includes("Phản hồi người dùng đã lưu") || txt.length > 80) return false;
+        return !Array.from(el.children).some(ch => (ch.textContent || "").includes("Phản hồi người dùng đã lưu"));
+      });
+
+    candidates.forEach((h) => {
+      let cur = h.parentElement;
+      let target = null;
+      for (let i = 0; i < 4 && cur && cur !== document.body; i++) {
+        if (isProtectedForHide(cur)) break;
         target = cur;
-        if (txt.includes("Sao chép") || txt.includes("Tải CSV") || txt.includes("đồng bộ trực tuyến")) {
-          break;
-        }
+        const txt = cur.textContent || "";
+        if (txt.includes("Sao chép") || txt.includes("Tải CSV") || txt.includes("đồng bộ trực tuyến")) break;
         cur = cur.parentElement;
       }
-      if (target && target.style.display !== "none") {
+      if (target && !isProtectedForHide(target) && target.style.display !== "none") {
         target.style.display = "none";
       }
     });
   }
 
-  // 2. Cập nhật 6 ô tổng hợp "Phản hồi dùng thử sản phẩm" từ dữ liệu chung Firebase
+  // 2. Cập nhật 6 ô tổng hợp "Phản hồi dùng thử sản phẩm"
   function setStatValue(label, value) {
     const targetVal = String(value);
     const els = document.querySelectorAll("div, p, span, label");
@@ -2392,21 +2398,14 @@
 
     let freshCnt = 0, easeSum = 0, easeCnt = 0, effSum = 0, effCnt = 0, contCnt = 0;
     const pMap = {};
-
     items.forEach(({ data: it }) => {
       if (!it || typeof it !== "object") return;
       if (it.isFreshman === true || String(it.isFreshman).toLowerCase() === "có") freshCnt++;
-
       const ease = parseFloat(it.ease);
       if (Number.isFinite(ease) && ease > 0) { easeSum += ease; easeCnt++; }
-
       const eff = parseFloat(it.effect);
       if (Number.isFinite(eff) && eff > 0) { effSum += eff; effCnt++; }
-
-      if (it.continueUse === true || it.continue === true || String(it.continueUse ?? it.continue).toLowerCase() === "có") {
-        contCnt++;
-      }
-
+      if (it.continueUse === true || it.continue === true || String(it.continueUse ?? it.continue).toLowerCase() === "có") contCnt++;
       const pr = String(it.principle || "").trim().toUpperCase();
       if (pr === "M1" || pr === "M2" || pr === "M3") pMap[pr] = (pMap[pr] || 0) + 1;
     });
@@ -2435,10 +2434,14 @@
     return `${hh}:${mm} • ${dd}/${mo}/${d.getFullYear()}`;
   }
 
-  // 3. Hiển thị "Danh sách phản hồi (N)" chung cho tất cả mọi người + nút Xoá cho Admin
+  // 3. Hiển thị "Danh sách phản hồi (N)" an toàn, chỉ vẽ lại khi dữ liệu thay đổi
   function renderList(items) {
-    const heading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong"))
-      .find(el => el.children.length <= 1 && /^Danh sách phản hồi\b/i.test((el.textContent || "").trim()));
+    const heading = Array.from(document.querySelectorAll("h1,h2,h3,h4,strong,p,div"))
+      .find((el) => {
+        const txt = (el.textContent || "").trim();
+        if (txt.length > 45 || !/^Danh sách phản hồi\b/i.test(txt)) return false;
+        return !Array.from(el.children).some(ch => /^Danh sách phản hồi\b/i.test((ch.textContent || "").trim()));
+      });
     if (!heading) return;
 
     const desiredTitle = `Danh sách phản hồi (${items.length})`;
@@ -2447,29 +2450,44 @@
     }
 
     let card = heading.parentElement;
-    if (card && card.children.length === 1 && card.parentElement && card.parentElement !== document.body) {
-      card = card.parentElement;
+    if (!card || card === document.body) return;
+    if (card.children.length === 1 && card.parentElement && card.parentElement !== document.body) {
+      const parent = card.parentElement;
+      const pTxt = parent.textContent || "";
+      const safeParent = !parent.querySelector("nav, #tm-streak-bar, select, textarea, form")
+        && !OTHER_SECTIONS.some(s => pTxt.includes(s));
+      if (safeParent) card = parent;
     }
-    if (!card) return;
 
     let listBox = document.getElementById("tm-shared-fb-list");
     if (!listBox) {
       listBox = document.createElement("div");
       listBox.id = "tm-shared-fb-list";
-      card.appendChild(listBox);
-    } else if (listBox.parentElement !== card) {
-      card.appendChild(listBox);
+      heading.insertAdjacentElement("afterend", listBox);
+    } else if (!card.contains(listBox)) {
+      heading.insertAdjacentElement("afterend", listBox);
     }
 
-    // Ẩn danh sách localStorage cũ bên trong khung để không bị trùng
+    // Chỉ ẩn các mục phản hồi localStorage cũ, không bao giờ ẩn nhầm khung khác
     Array.from(card.children).forEach((ch) => {
-      if (ch !== heading && !ch.contains(heading) && ch !== listBox) {
+      if (ch === heading || ch.contains(heading) || ch === listBox || ch.contains(listBox)) return;
+      if (ch.querySelector("nav, select, textarea, form, #tm-streak-bar")) return;
+      const ctxt = ch.textContent || "";
+      if (OTHER_SECTIONS.some(s => ctxt.includes(s))) return;
+      if (/Dễ dùng:|Hiệu quả:|Chưa có phản hồi|Tiếp tục:\s*(Có|Không)/i.test(ctxt)) {
         if (ch.style.display !== "none") ch.style.display = "none";
       }
     });
 
     const admin = isAdminMode();
     lastAdminState = admin;
+    const sig = JSON.stringify({
+      admin,
+      err: lastError,
+      ids: items.map(it => `${it.key}:${it.data?.ts || 0}:${it.data?.note || ""}`)
+    });
+    if (sig === lastListSig && listBox.children.length > 0) return;
+    lastListSig = sig;
 
     listBox.innerHTML = "";
     if (lastError) {
@@ -2553,16 +2571,11 @@
     }
   }
 
-  // 4. Giao tiếp Firebase (tự chọn SDK v8 hoặc REST API)
   function applySnapshotObject(val) {
     lastError = "";
-    if (!val || typeof val !== "object") {
-      cachedItems = [];
-    } else {
-      cachedItems = Object.entries(val)
-        .filter(([, v]) => v && typeof v === "object")
-        .map(([key, data]) => ({ key, data }));
-    }
+    cachedItems = (val && typeof val === "object")
+      ? Object.entries(val).filter(([, v]) => v && typeof v === "object").map(([key, data]) => ({ key, data }))
+      : [];
     renderAll();
   }
 
@@ -2577,9 +2590,8 @@
         renderAll();
         return;
       }
-      const data = await res.json();
-      applySnapshotObject(data);
-    } catch (e) {
+      applySnapshotObject(await res.json());
+    } catch {
       lastError = "Không kết nối được Firebase. Kiểm tra lại mạng.";
       renderAll();
     }
@@ -2591,7 +2603,7 @@
         await firebase.database().ref(FB_PATH).push(payload);
         showToast("Đã lưu & đồng bộ phản hồi!");
         return true;
-      } catch (e) {
+      } catch {
         showToast("Lỗi lưu Firebase (kiểm tra Rules).", true);
         return false;
       }
@@ -2610,7 +2622,7 @@
         showToast("Đã lưu & đồng bộ phản hồi!");
         fetchRest();
         return true;
-      } catch (e) {
+      } catch {
         showToast("Lỗi mạng khi gửi phản hồi.", true);
         return false;
       }
@@ -2628,33 +2640,34 @@
       try {
         await firebase.database().ref(`${FB_PATH}/${key}`).remove();
         showToast("Đã xoá phản hồi cho tất cả mọi người!");
-      } catch (e) {
+      } catch {
         showToast("Xoá thất bại (kiểm tra Firebase Rules).", true);
+        lastListSig = "";
         renderAll();
       }
       return;
     }
     if (dbUrl) {
       try {
-        const res = await fetch(`${dbUrl}/${FB_PATH}/${encodeURIComponent(key)}.json`, {
-          method: "DELETE"
-        });
+        const res = await fetch(`${dbUrl}/${FB_PATH}/${encodeURIComponent(key)}.json`, { method: "DELETE" });
         if (!res.ok) {
           showToast(`Xoá thất bại (${res.status}).`, true);
+          lastListSig = "";
           renderAll();
           return;
         }
         cachedItems = cachedItems.filter(it => it.key !== key);
+        lastListSig = "";
         renderAll();
         showToast("Đã xoá phản hồi cho tất cả mọi người!");
-      } catch (e) {
+      } catch {
         showToast("Lỗi mạng khi xoá phản hồi.", true);
+        lastListSig = "";
         renderAll();
       }
     }
   }
 
-  // 5. Bắt nút "Lưu phản hồi" ở capture phase để đọc đủ dữ liệu trước khi form cũ reset
   function findSelectByLabel(form, regex, fallbackIdx, allSelects) {
     const labels = Array.from(form.querySelectorAll("label, div, p, span"));
     for (const lb of labels) {
@@ -2671,8 +2684,7 @@
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
-    if (!btn || !/Lưu phản hồi/i.test(btn.textContent || "")) return;
-    if (isSubmitting) return;
+    if (!btn || !/Lưu phản hồi/i.test(btn.textContent || "") || isSubmitting) return;
 
     let form = btn.closest("form");
     if (!form) {
@@ -2686,7 +2698,6 @@
 
     const allInputs = Array.from(form.querySelectorAll("input, textarea"));
     const allSelects = Array.from(form.querySelectorAll("select"));
-
     const nameInput = allInputs.find(el => /tên|mã/i.test(el.placeholder || ""));
     const noteInput = allInputs.find(el => el.tagName === "TEXTAREA" || /góp ý/i.test(el.placeholder || ""));
 
@@ -2720,7 +2731,6 @@
     });
   }, true);
 
-  // 6. Khởi động kết nối tự động
   function connect() {
     if (window.firebase && typeof window.firebase.database === "function" && !sdkBound) {
       try {
@@ -2735,7 +2745,7 @@
           }
         );
         return true;
-      } catch (e) {
+      } catch {
         sdkBound = false;
       }
     }
@@ -2746,9 +2756,7 @@
       dbUrl = foundUrl;
       fetchRest();
       if (!restTimer) {
-        restTimer = setInterval(() => {
-          if (!document.hidden) fetchRest();
-        }, 3000);
+        restTimer = setInterval(() => { if (!document.hidden) fetchRest(); }, 3000);
       }
       return true;
     }
@@ -2771,16 +2779,22 @@
     if (isAdminMode() !== lastAdminState) renderAll();
   }, 600);
 
-  new MutationObserver(() => {
+  // Bỏ qua các thay đổi phát sinh từ chính #tm-shared-fb-list để chặn vòng lặp
+  new MutationObserver((muts) => {
     if (isRendering) return;
-    clearTimeout(window.__tmFbObs);
-    window.__tmFbObs = setTimeout(renderAll, 120);
+    const onlySelf = muts.every((m) => {
+      const n = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      return n && (n.id === "tm-shared-fb-list" || n.id === "tm-fb-toast" || n.closest?.("#tm-shared-fb-list"));
+    });
+    if (onlySelf) return;
+    clearTimeout(obsTimer);
+    obsTimer = setTimeout(renderAll, 150);
   }).observe(document.body, { childList: true, subtree: true });
 
   renderAll();
 })();
 </script>
-<!-- === /Hệ thống Phản hồi dùng thử đồng bộ (v2) === -->
+<!-- === /Hệ thống Phản hồi dùng thử đồng bộ (v2.1) === -->
   <!-- === Vá lỗi chế độ tối (đồng bộ nền trắng & chữ đen bị chìm) === -->
 <style id="tm-dark-mode-fix">
   /* 1. Khung trắng, card, hộp trống & thanh nav dưới cùng */
