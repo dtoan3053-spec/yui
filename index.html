@@ -2182,6 +2182,99 @@
     });
   </script>
 </body>
+  <!-- === Vá lỗi chế độ tối (đồng bộ nền trắng & chữ đen bị chìm) === -->
+<style id="tm-dark-mode-fix">
+  /* 1. Khung trắng, card, hộp trống & thanh nav dưới cùng */
+  body.dark-mode main,
+  body.dark-mode .container,
+  body.dark-mode .empty-state,
+  body.dark-mode .panel,
+  body.dark-mode .box,
+  body.dark-mode .modal-content,
+  body.dark-mode .sheet,
+  body.dark-mode .bottom-nav,
+  body.dark-mode nav,
+  body.dark-mode footer,
+  body.dark-mode [class*="card"],
+  body.dark-mode [class*="empty"],
+  body.dark-mode [class*="panel"],
+  body.dark-mode [class*="nav"] {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+    color: #F8FAFC !important;
+  }
+
+  /* Bắt cả những thẻ div bị gán cứng style nền trắng */
+  body.dark-mode [style*="background:#fff"],
+  body.dark-mode [style*="background: #fff"],
+  body.dark-mode [style*="background:#FFF"],
+  body.dark-mode [style*="background: #FFF"],
+  body.dark-mode [style*="background:white"],
+  body.dark-mode [style*="background: white"],
+  body.dark-mode [style*="background-color:#fff"],
+  body.dark-mode [style*="background-color: #fff"],
+  body.dark-mode [style*="background-color:white"],
+  body.dark-mode [style*="background-color: white"],
+  body.dark-mode [style*="rgb(255, 255, 255)"] {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
+    border-color: #334155 !important;
+  }
+
+  /* 2. Chữ đen bị chìm -> chuyển sang sáng rõ */
+  body.dark-mode h1,
+  body.dark-mode h2,
+  body.dark-mode h3,
+  body.dark-mode h4,
+  body.dark-mode p,
+  body.dark-mode label,
+  body.dark-mode strong,
+  body.dark-mode b,
+  body.dark-mode .title,
+  body.dark-mode .subtitle {
+    color: #F8FAFC !important;
+  }
+  body.dark-mode .muted,
+  body.dark-mode [class*="desc"],
+  body.dark-mode [class*="sub"],
+  body.dark-mode nav a,
+  body.dark-mode nav button,
+  body.dark-mode .bottom-nav button {
+    color: #CBD5E1 !important;
+  }
+  body.dark-mode nav .active,
+  body.dark-mode .bottom-nav .active,
+  body.dark-mode button[aria-current="page"] {
+    color: #2DD4BF !important;
+    background-color: rgba(45, 212, 191, 0.14) !important;
+  }
+
+  /* 3. Ô nhập liệu & lịch */
+  body.dark-mode input,
+  body.dark-mode textarea,
+  body.dark-mode select {
+    background-color: #0F172A !important;
+    color: #F8FAFC !important;
+    border-color: #475569 !important;
+  }
+  body.dark-mode input::placeholder,
+  body.dark-mode textarea::placeholder {
+    color: #94A3B8 !important;
+  }
+
+  /* 4. Giữ nút hành động xanh & khung chat dễ đọc */
+  body.dark-mode .btn-primary,
+  body.dark-mode button[class*="primary"] {
+    background-color: #0F766E !important;
+    color: #FFFFFF !important;
+  }
+  body.dark-mode #chat-window,
+  body.dark-mode #chat-messages {
+    background-color: #0F172A !important;
+    color: #F8FAFC !important;
+  }
+</style>
+<!-- === /Vá lỗi chế độ tối === -->
   <!-- === Khôi phục nút đổi giao diện Sáng / Tối === -->
 <style id="tm-theme-toggle-style">
   #tm-theme-btn {
