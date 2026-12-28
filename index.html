@@ -2182,6 +2182,30 @@
     });
   </script>
 </body>
+  <script>
+(() => {
+  function forceCleanSurveyTab() {
+    // Tìm và ẩn mọi thẻ tiêu đề "Phản hồi người dùng đã lưu"
+    const headers = Array.from(document.querySelectorAll("h1,h2,h3,h4,strong,span,p,div"))
+      .filter(el => el.children.length <= 2 && (el.textContent || "").includes("Phản hồi người dùng đã lưu"));
+    headers.forEach(h => {
+      let box = h.closest("section, .card, div");
+      if (box && !box.textContent.includes("Biểu mẫu thu phản hồi") && !box.textContent.includes("Danh sách phản hồi")) {
+        box.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  // Chạy ngay khi người dùng chạm vào nút tab "Khảo sát"
+  document.addEventListener("click", (e) => {
+    if ((e.target.textContent || "").includes("Khảo sát")) {
+      setTimeout(forceCleanSurveyTab, 50);
+      setTimeout(forceCleanSurveyTab, 300);
+      setTimeout(forceCleanSurveyTab, 800);
+    }
+  });
+})();
+</script>
   <!-- === Hệ thống Phản hồi dùng thử đồng bộ (v2.1 - sửa lỗi mất màn hình) === -->
 <style id="tm-shared-fb-style">
   #tm-shared-fb-list {
