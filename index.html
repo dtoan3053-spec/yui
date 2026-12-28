@@ -2262,7 +2262,7 @@
 
 <script>
 (() => {
-  const FB_PATH = "shared_feedback_v2";
+ const FB_PATH = "feedbacks";
   const FALLBACK_DB_URL = "";
 
   const OTHER_SECTIONS = [
@@ -2468,7 +2468,7 @@
       heading.insertAdjacentElement("afterend", listBox);
     }
 
-    // Chỉ ẩn các mục phản hồi localStorage cũ, không bao giờ ẩn nhầm khung khác
+        // Chỉ ẩn các mục phản hồi localStorage cũ, không bao giờ ẩn nhầm khung khác
     Array.from(card.children).forEach((ch) => {
       if (ch === heading || ch.contains(heading) || ch === listBox || ch.contains(listBox)) return;
       if (ch.querySelector("nav, select, textarea, form, #tm-streak-bar")) return;
